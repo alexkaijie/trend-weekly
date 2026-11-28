@@ -1,0 +1,74 @@
+name: 每周更新行情报告
+
+on:
+  schedule:
+    # UTC 00:00 周六 = 北京时间 08:00 周六
+    - cron: "0 0 * * 6"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 抓取行情并生成报告
+        env:
+          SKIP_PUBLISH: "1"
+          OUT_DIR: ${{ runner.temp }}/build
+          OUT_HTML: ${{ github.workspace }}/dist/index.html
+        run: |
+          mkdir -p dist
+          bash livermore/update.sh
+          # 不允许搜索引擎收录
+          python3 - <<'PY'
+          p = "dist/index.html"
+          s = open(p, encoding="utf-8").read()
+          tag = '<meta name="robots" content="noindex,nofollow">'
+          if "noindex" not in s:
+              if "<head>" in s:
+                  s = s.replace("<head>", "<head>\n" + tag, 1)
+              else:
+                  s = tag + s
+              open(p, "w", encoding="utf-8").write(s)
+          print("noindex ok", len(s))
+          PY
+
+      - name: 提交最新数据
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "本次无文件变化"
+          else
+            git commit -m "data: $(date -u +%F) 周度行情更新"
+            git push
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,115 @@
+# -*- coding: utf-8 -*-
+"""统一抓取六个品种的日线数据，写入 ./data/*.json
+
+指数：上证（新浪）、恒生科技 / 标普500（腾讯）
+商品：WTI 原油 / 白银 / 黄金（新浪全球期货）
+
+任一品种抓取失败时保留本地旧文件，不中断整体流程。
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, "data")
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/122 Safari/537.36")
+
+
+def curl(url, ref):
+    r = subprocess.run(
+        ["curl", "-sS", "--max-time", "60", "-A", UA, "-H", "Referer: " + ref, url],
+        capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip()[:120])
+    return r.stdout
+
+
+def sina_cn(sym, n=1023):
+    """A 股指数日线"""
+    url = ("https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+           f"CN_MarketData.getKLineData?symbol={sym}&scale=240&ma=no&datalen={n}")
+    arr = json.loads(curl(url, "https://finance.sina.com.cn/"))
+    return [dict(date=x["day"], open=float(x["open"]), high=float(x["high"]),
+                 low=float(x["low"]), close=float(x["close"]),
+                 volume=float(x.get("volume") or 0)) for x in arr]
+
+
+def tencent(code, n=900):
+    """港股 / 美股指数日线"""
+    kind = "hkfqkline" if code.startswith("hk") else "usfqkline"
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/{kind}/get?param={code},day,,,{n},qfq"
+    js = json.loads(curl(url, "https://gu.qq.com/"))
+    rows = js["data"][code].get("qfqday") or js["data"][code].get("day")
+    out = []
+    for x in rows:
+        out.append(dict(date=x[0], open=float(x[1]), close=float(x[2]),
+                        high=float(x[3]), low=float(x[4]),
+                        volume=float(x[5]) if len(x) > 5 else 0))
+    return out
+
+
+def sina_global(sym):
+    """新浪全球期货日线，返回 jsonp 包裹的数组"""
+    url = ("https://stock2.finance.sina.com.cn/futures/api/jsonp.php/"
+           f"var%20_{sym}=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol={sym}")
+    txt = curl(url, "https://finance.sina.com.cn/")
+    m = re.search(r"\((\[.*\])\)", txt, re.S)
+    if not m:
+        raise RuntimeError("返回格式异常")
+    rows = json.loads(m.group(1))
+    # 字段全部转成数值，保持与旧文件一致的可读结构
+    out = []
+    for x in rows:
+        out.append(dict(date=x["date"], open=x["open"], high=x["high"], low=x["low"],
+                        close=x["close"], volume=x.get("volume", "0"),
+                        position=x.get("position", "0"), s=x.get("s", "0.000"),
+                        settlement=x.get("settlement", "0")))
+    return out
+
+
+JOBS = [
+    ("SH",     "上证指数",   lambda: sina_cn("sh000001")),
+    ("HSTECH", "恒生科技",   lambda: tencent("hkHSTECH")),
+    ("SPX",    "标普500",    lambda: tencent("usINX")),
+    ("CL",     "WTI 原油",   lambda: sina_global("CL")),
+    ("SI",     "白银",       lambda: sina_global("SI")),
+    ("GC",     "黄金",       lambda: sina_global("GC")),
+]
+
+
+def main():
+    os.makedirs(DATA, exist_ok=True)
+    bad = []
+    print(f"{'代码':<8}{'名称':<10}{'日线数':>7}  {'区间':<26}{'最新收盘':>10}  状态")
+    for sym, name, fn in JOBS:
+        path = os.path.join(DATA, f"{sym}.json")
+        try:
+            rows = fn()
+            if not rows:
+                raise RuntimeError("空数据")
+            rows.sort(key=lambda x: x["date"])
+            json.dump(rows, open(path, "w", encoding="utf-8"), ensure_ascii=False)
+            last = rows[-1]
+            print(f"{sym:<8}{name:<10}{len(rows):>7}  "
+                  f"{rows[0]['date']} ~ {rows[-1]['date']}  "
+                  f"{float(last['close']):>10.2f}  更新")
+        except Exception as e:
+            old = ""
+            if os.path.exists(path):
+                try:
+                    o = json.load(open(path, encoding="utf-8"))
+                    old = f" 沿用本地 {o[-1]['date']}"
+                except Exception:
+                    pass
+            bad.append(sym)
+            print(f"{sym:<8}{name:<10}{'-':>7}  {'-':<26}{'-':>10}  失败：{e}{old}")
+    if bad:
+        print(f"\n[警告] {len(bad)} 个品种未更新：{', '.join(bad)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

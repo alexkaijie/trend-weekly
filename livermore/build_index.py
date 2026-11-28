@@ -1,0 +1,289 @@
+# -*- coding: utf-8 -*-
+"""把五份报告合并成一个单页首页（顶部导航切换，图表按需初始化）。
+
+用法：python3 build_index.py
+输出：/workspace/index.html（唯一文件）；发布入口 /root/.site_publish/index.html 是其硬链接
+"""
+import re, json, os
+
+SRC = os.environ.get("SRC_DIR") or ("/root/.src_reports" if os.path.isdir("/root/.src_reports") else "/workspace")
+# 重建流程：先 OUT_DIR=/root/.src_reports python3 build_*.py 生成五份单页，
+# 再运行本脚本合并成 /workspace/index.html（工作区只留这一个文件）
+OUT = [os.environ.get("OUT_HTML") or "/workspace/index.html"]
+# 发布入口必须是 index.html：用硬链接指向同一份数据，不额外占用磁盘
+# （GitHub Actions 等无沙箱环境可设 PUB_HTML="" 跳过）
+PUB = os.environ.get("PUB_HTML", "/root/.site_publish/index.html")
+
+FILES = [
+    ("shb", "股市", "股市行情趋势分析.html", "3 个指数"),
+    ("sector", "板块", "板块行情趋势分析.html", "3 个板块指数"),
+    ("goods", "商品", "商品行情趋势分析.html", "3 个商品"),
+    ("stk", "个股", "个股行情趋势分析.html", "6 个品种"),
+    ("hold", "持仓", "持仓行情趋势分析.html", "3 只持仓"),
+]
+
+
+def parse_call(expr):
+    m = re.match(r"^(\w+)\((.*)\)$", expr.strip())
+    if not m:
+        return None
+    fn, raw = m.group(1), m.group(2).strip()
+    if raw == "this":
+        return (fn, None)
+    args = []
+    for a in [x.strip() for x in raw.split(",")]:
+        if re.fullmatch(r"'[^']*'", a):
+            args.append(a[1:-1])
+        elif re.fullmatch(r"-?\d+", a):
+            args.append(int(a))
+        elif re.fullmatch(r"-?\d+\.\d+", a):
+            args.append(float(a))
+        else:
+            return None
+    return (fn, args)
+
+
+def conv_events(html):
+    # onclick -> data-act / data-arg / data-key
+    def repl_click(m):
+        val = m.group(1)
+        got = parse_call(val)
+        if not got:
+            return m.group(0)
+        fn, args = got
+        out = 'data-act="%s" data-key="1"' % fn
+        if args is not None:
+            out += " data-arg='%s'" % json.dumps(args, ensure_ascii=False).replace("'", "&#39;")
+        return out
+
+    html = re.sub(r'onclick="([^"]*)"', repl_click, html)
+
+    # 键盘事件已在委托里处理，直接移除
+    html = re.sub(r'\s*onkeydown="[^"]*"', "", html)
+    return html
+
+
+def wrap_js(js, key):
+    """把报告脚本包成惰性工厂：第一次切到该页时才执行，保证容器已有尺寸。"""
+    js = js.replace("document.querySelectorAll(", "root.querySelectorAll(")
+    js = js.replace("document.querySelector(", "root.querySelector(")
+    js = js.replace("document.getElementById(", "root.querySelector('#'+")
+
+    # 不可见时不要把图表 resize 成 0
+    js = js.replace(
+        "Object.keys(charts).forEach(function (k) { charts[k].resize(); });",
+        "Object.keys(charts).forEach(function (k) { if (root.offsetParent !== null) charts[k].resize(); });",
+    )
+    js = js.replace(
+        "Object.keys(charts).forEach(k => charts[k].resize());",
+        "Object.keys(charts).forEach(function (k) { if (root.offsetParent !== null) charts[k].resize(); });",
+    )
+    # 切品种后滚动定位：让出 56px 给顶部导航
+    js = js.replace("p.getBoundingClientRect().top - 12", "p.getBoundingClientRect().top - 62")
+
+    head = (
+        "window.__FACT['%s'] = function () {\n"
+        "  var root = document.getElementById('pane-%s');\n" % (key, key)
+    )
+    tail = (
+        "\n  return {showTab: showTab, focusPivot: focusPivot, toggleK: toggleK,"
+        " toggleVals: toggleVals, resizeAll: function () {"
+        " Object.keys(charts).forEach(function (k) { try { charts[k].resize(); } catch (e) {} }); }};\n"
+        "};\n"
+    )
+    return head + js + tail
+
+
+def main():
+    styles, panes, echarts = [], [], None
+
+    for key, name, fname, desc in FILES:
+        s = open(os.path.join(SRC, fname), encoding="utf-8").read()
+
+        st = re.search(r"<style>(.*?)</style>", s, re.S).group(1)
+        styles.append((key, st))
+
+        i = s.index('<div class="wrap">')
+        j = s.index("<script>", i)
+        body = s[i:j].rstrip()
+        panes.append((key, name, desc, conv_events(body)))
+
+        k2 = s.rfind("<script>")
+        js = s[k2 + 8: s.index("</script>", k2)]
+        panes[-1] = panes[-1] + (wrap_js(js, key),)
+
+        if key == "stk":
+            k = s.find("<script>")
+            echarts = s[k + 8: s.index("</script>", k)]
+
+    # 以多数派样式为基准，商品页的差异用作用域覆盖
+    base = styles[0][1]
+    extra = """
+  #pane-goods .cmprow{grid-template-columns:186px 1fr}
+  @media(max-width:640px){ #pane-goods h1{font-size:22px;letter-spacing:-.3px} }
+"""
+    nav_css = """
+  /* ---- 顶部导航（nv- 前缀，避免与报告样式冲突） ---- */
+  body{padding-top:0}
+  #nav{position:fixed;top:0;left:0;right:0;z-index:99;background:rgba(255,255,255,.95);
+       -webkit-backdrop-filter:saturate(180%) blur(12px);backdrop-filter:saturate(180%) blur(12px);
+       border-bottom:1px solid var(--line)}
+  #nav .nv-in{max-width:1200px;margin:0 auto;height:50px;padding:0 20px;display:flex;align-items:center;gap:16px}
+  #nav .nv-brand{font-size:13.5px;font-weight:700;letter-spacing:.02em;color:var(--txt);white-space:nowrap}
+  #nav .nv-tabs{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+                scrollbar-width:none;flex:1 1 auto;min-width:0;margin:0;padding:0;position:static}
+  #nav .nv-tabs::-webkit-scrollbar{display:none}
+  #nav .nv-tab{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:5px;appearance:none;
+               border:1px solid transparent;background:transparent;color:var(--muted);
+               font-size:14px;line-height:1.2;font-family:inherit;padding:7px 12px;border-radius:8px;
+               cursor:pointer;transition:background .15s,color .15s,border-color .15s;white-space:nowrap}
+  #nav .nv-tab:hover{background:var(--soft);color:var(--txt)}
+  #nav .nv-tab.on{background:#f2f5fb;border-color:#dfe6f2;color:#1f4f9c;font-weight:600}
+  #nav .nv-tab small{font-size:11px;color:var(--dim);font-weight:400}
+  #nav .nv-tab.on small{color:#5c7bb0}
+  .pane{display:none}
+  .pane.on{display:block}
+  [id^="chart-"]{scroll-margin-top:66px}
+  /* 报告内的品种切换条原本吸顶，现在要让出导航高度 */
+  .tabs{top:50px}
+  #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:38px}
+  @media(max-width:640px){
+    #nav .nv-in{height:46px;padding:0 12px;gap:8px}
+    #nav .nv-brand{display:none}
+    #nav .nv-tab{padding:6px 10px;font-size:13px}
+    #nav .nv-tabs{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);
+                  mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%)}
+    #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:24px}
+  }
+"""
+    nav_html = ['<nav id="nav"><div class="nv-in"><span class="nv-brand">行情趋势分析</span><div class="nv-tabs">']
+    for idx, (key, name, fname, desc) in enumerate(FILES):
+        on = " on" if idx == 0 else ""
+        nav_html.append(
+            '<button class="nv-tab%s" data-k="%s" type="button">%s<small>%s</small></button>'
+            % (on, key, name, desc)
+        )
+    nav_html.append("</div></div></nav>")
+
+    pane_html = []
+    for idx, (key, name, desc, body, js) in enumerate(panes):
+        on = " on" if idx == 0 else ""
+        pane_html.append('<section class="pane%s" id="pane-%s" data-name="%s">\n%s\n</section>'
+                         % (on, key, name, body))
+
+    script_js = []
+    for (key, name, desc, body, js) in panes:
+        script_js.append(js)
+
+    shell = """(function () {
+  var FACT = window.__FACT, API = {}, CUR = null;
+  var panes = Array.prototype.slice.call(document.querySelectorAll('.pane'));
+  var tabs  = Array.prototype.slice.call(document.querySelectorAll('#nav .nv-tab'));
+
+  function ensure(k) {
+    if (API[k]) return API[k];
+    if (!FACT[k]) return null;
+    API[k] = FACT[k]();
+    return API[k];
+  }
+
+  function show(k, push) {
+    var pane = document.getElementById('pane-' + k);
+    if (!pane) return;
+    panes.forEach(function (p) { p.classList.toggle('on', p === pane); });
+    tabs.forEach(function (t) { t.classList.toggle('on', t.dataset.k === k); });
+    CUR = k;
+    var api = ensure(k);
+    setTimeout(function () { if (api) api.resizeAll(); }, 60);
+    setTimeout(function () { if (api) api.resizeAll(); }, 320);
+    if (push && location.hash !== '#' + k) {
+      try { history.replaceState(null, '', '#' + k); } catch (e) { location.hash = k; }
+    }
+    try { window.scrollTo({top: 0, behavior: 'auto'}); } catch (e) { window.scrollTo(0, 0); }
+  }
+
+  function run(el) {
+    var pane = el.closest('.pane');
+    if (!pane) return;
+    var k = pane.id.slice(5);
+    var api = ensure(k);
+    if (!api) return;
+    var act = el.dataset.act;
+    var args = [];
+    if (el.dataset.arg) { try { args = JSON.parse(el.dataset.arg); } catch (e) { args = []; } }
+    if (act === 'showTab') api.showTab(args[0]);
+    else if (act === 'focusPivot') api.focusPivot(args[0], args[1]);
+    else if (act === 'toggleK') api.toggleK(el);
+    else if (act === 'toggleVals') api.toggleVals(el);
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('#nav [data-k]');
+    if (t) { show(t.dataset.k, true); return; }
+    var el = e.target.closest('[data-act]');
+    if (el) { e.preventDefault(); run(el); }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var el = e.target.closest('[data-act][data-key]');
+    if (!el) return;
+    e.preventDefault();
+    run(el);
+  });
+
+  window.addEventListener('hashchange', function () {
+    var k = (location.hash || '').replace('#', '');
+    if (k && k !== CUR && document.getElementById('pane-' + k)) show(k, false);
+  });
+
+  window.addEventListener('resize', function () {
+    var api = API[CUR];
+    if (api) setTimeout(api.resizeAll, 120);
+  });
+
+  var start = (location.hash || '').replace('#', '');
+  var ok = panes.some(function (p) { return p.id === 'pane-' + start; });
+  show(ok ? start : panes[0].id.slice(5), false);
+})();
+"""
+
+    doc = []
+    doc.append("<!DOCTYPE html>")
+    doc.append('<html lang="zh-CN">')
+    doc.append("<head>")
+    doc.append('<meta charset="utf-8">')
+    doc.append('<meta name="viewport" content="width=device-width, initial-scale=1">')
+    doc.append("<title>行情趋势分析 · 股市 / 板块 / 商品 / 个股 / 持仓</title>")
+    doc.append("<style>" + base + extra + nav_css + "</style>")
+    doc.append("</head>")
+    doc.append("<body>")
+    doc.append("".join(nav_html))
+    doc.append("".join(pane_html))
+    doc.append("<script>" + echarts + "</script>")
+    doc.append("<script>window.__FACT = {};</script>")
+    doc.append("<script>" + "\n".join(script_js) + "</script>")
+    doc.append("<script>" + shell + "</script>")
+    doc.append("</body>")
+    doc.append("</html>")
+
+    html = "\n".join(doc)
+    for p in OUT:
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(html)
+    if PUB:
+        os.makedirs(os.path.dirname(PUB), exist_ok=True)
+        if os.path.exists(PUB):
+            os.remove(PUB)
+        try:
+            os.link(OUT[0], PUB)
+        except OSError:
+            import shutil
+            shutil.copy2(OUT[0], PUB)
+        print("written", len(html), "bytes ->", OUT, "+ hardlink", PUB)
+    else:
+        print("written", len(html), "bytes ->", OUT)
+
+
+if __name__ == "__main__":
+    main()
