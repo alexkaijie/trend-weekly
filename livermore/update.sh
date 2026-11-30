@@ -25,11 +25,30 @@ echo "host=$(hostname) pwd=$(pwd) node=$(command -v node || echo none) py=$(comm
 echo "RUNTIME_ID=${AGENTOS_RUNTIME_ID:-<未设置>}"
 
 warn=0
+# 分市场抓取：SECTIONS=cn|hk|sector|us|all（默认 all）
+# 商品 24 小时交易，若每次都抓会让盘中价反复触发重建，故只在美股收盘后那次抓
+SECTIONS="${SECTIONS:-all}"
+case "$SECTIONS" in
+  cn)     run_data=1; data_only="SH";           run_stk=1; run_hold=1; run_sector=1 ;;
+  hk)     run_data=1; data_only="HSTECH";       run_stk=0; run_hold=0; run_sector=0 ;;
+  sector) run_data=0; data_only="";             run_stk=0; run_hold=0; run_sector=1 ;;
+  us)     run_data=1; data_only="SPX,CL,SI";    run_stk=0; run_hold=0; run_sector=0 ;;
+  *)      run_data=1; data_only="";             run_stk=1; run_hold=1; run_sector=1 ;;
+esac
+echo "[抓取范围] SECTIONS=$SECTIONS data=$run_data/${data_only:-全部} stk=$run_stk hold=$run_hold sector=$run_sector"
+
 echo "[1/3] 抓取行情数据"
-python3 fetch_data.py   || { warn=1; echo "  ! 指数/商品抓取有失败项"; }
-python3 fetch_stk.py    || { warn=1; echo "  ! 个股抓取有失败项"; }
-python3 fetch_hold.py   || { warn=1; echo "  ! 持仓抓取有失败项"; }
-python3 fetch_sector.py || { warn=1; echo "  ! 板块抓取有失败项"; }
+if [ "$run_data" = "1" ]; then
+  if [ -n "$data_only" ]; then
+    ONLY="$data_only" python3 fetch_data.py || { warn=1; echo "  ! 指数/商品抓取有失败项"; }
+  else
+    python3 fetch_data.py || { warn=1; echo "  ! 指数/商品抓取有失败项"; }
+  fi
+fi
+[ "$run_stk" = "1" ]    && { python3 fetch_stk.py    || { warn=1; echo "  ! 个股抓取有失败项"; }; }
+[ "$run_hold" = "1" ]   && { python3 fetch_hold.py   || { warn=1; echo "  ! 持仓抓取有失败项"; }; }
+[ "$run_sector" = "1" ] && { python3 fetch_sector.py || { warn=1; echo "  ! 板块抓取有失败项"; }; }
+true
 
 echo "[2/3] 生成五份单页"
 python3 build_gc.py     || { echo "RESULT: FAIL:build_gc"; exit 2; }
