@@ -43,6 +43,15 @@ jobs:
           OUT_DIR: ${{ runner.temp }}/build
           OUT_HTML: ${{ github.workspace }}/dist/index.html
         run: |
+          # 按触发本次运行的 cron 决定抓取范围，避免商品盘中价反复触发重建
+          case "${{ github.event.schedule }}" in
+            "11 7 * * 1-5")  export SECTIONS=cn ;;
+            "12 8 * * 1-5")  export SECTIONS=hk ;;
+            "23 13 * * 1-5") export SECTIONS=sector ;;
+            "16 21 * * 1-5") export SECTIONS=us ;;
+            *)               export SECTIONS=all ;;
+          esac
+          echo "本次抓取范围：$SECTIONS"
           mkdir -p dist
           bash livermore/update.sh
           # 不允许搜索引擎收录
