@@ -82,9 +82,19 @@ JOBS = [
 
 def main():
     os.makedirs(DATA, exist_ok=True)
+    # ONLY=SH,HSTECH 可限定本次只抓某几个品种，配合分市场定时运行，
+    # 避免 24 小时交易的商品用盘中价反复触发重建
+    only = os.environ.get("ONLY", "").strip()
+    jobs = JOBS
+    if only:
+        want = {x.strip().upper() for x in only.split(",") if x.strip()}
+        jobs = [j for j in JOBS if j[0] in want]
+        print(f"[限定] 只抓取 {', '.join(j[0] for j in jobs) or '（无匹配，跳过）'}")
+        if not jobs:
+            return 0
     bad = []
     print(f"{'代码':<8}{'名称':<10}{'日线数':>7}  {'区间':<26}{'最新收盘':>10}  状态")
-    for sym, name, fn in JOBS:
+    for sym, name, fn in jobs:
         path = os.path.join(DATA, f"{sym}.json")
         try:
             rows = fn()
