@@ -84,6 +84,44 @@ def kline_csindex(code, n=3000):
     return rows[-n:]
 
 
+def kline_csindex_realtime(code, n=3000):
+    """中证指数官网「当日实时行情 + T+1 历史日线」合并，稳定且当天更新。
+
+    历史段走 /perf/index-perf（T+1，机房 IP 稳定直连）；当日段走
+    /perf/index-perf-oneday（当天 15:00 收盘后即为终值，同域名同样稳定）。
+    用当日段的完整 OHLC 覆盖/追加历史末条，规避历史接口晚一天的问题。
+    """
+    rows = kline_csindex(code, n)          # T+1 历史段
+    url = ("https://www.csindex.com.cn/csindex-home/perf/index-perf-oneday"
+           f"?indexCode={code}")
+    r = subprocess.run(["curl", "-sS", "--max-time", "60", "-A", UA,
+                        "-H", "Referer: https://www.csindex.com.cn/", url],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip()[:120])
+    d = json.loads(r.stdout)
+    data = d.get("data") or {}
+    h = data.get("intraDayHeader") or {}
+    dt = str(h.get("tradeDate") or "")
+    if len(dt) == 8:
+        dt = f"{dt[:4]}-{dt[4:6]}-{dt[6:8]}"
+    if not dt or "current" not in h:
+        return rows                         # 当日无数据则沿用历史段
+    lst = data.get("intraDayPerfList") or []
+    highs = [float(x["high"]) for x in lst if float(x.get("high") or 0) > 0]
+    lows = [float(x["low"]) for x in lst if float(x.get("low") or 0) > 0]
+    hi = max(highs) if highs else float(h["openToday"])
+    lo = min(lows) if lows else float(h["current"])
+    today = dict(date=dt, open=float(h["openToday"]), high=hi, low=lo,
+                 close=float(h["current"]), volume=float(h.get("tradingVol") or 0))
+    rows = [x for x in rows if x["date"] != dt]   # 去重：当日以实时接口为准
+    rows.append(today)
+    rows.sort(key=lambda x: x["date"])
+    if AS_OF:
+        rows = [x for x in rows if x["date"] <= AS_OF]
+    return rows[-n:]
+
+
 def kline(sym, n=1023):
     url = ("https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
            f"CN_MarketData.getKLineData?symbol={sym}&scale=240&ma=no&datalen={n}")
@@ -109,12 +147,8 @@ def main():
         path = os.path.join(DATA, f"{sym}.json")
         try:
             if sym == "AI":
-                try:
-                    # 中证官网稳定（T+1 发布），机房 IP 可直连；东财当天即有数据但
-                    # 对机房 IP 反爬（curl 52），仅作官网不通时的兜底。
-                    rows = kline_csindex(code)
-                except Exception:
-                    rows = kline_eastmoney("2." + code)   # 官网不通时回退东财
+                # 中证官网同域名：历史 T+1 + 当日实时行情合并，稳定且当天更新
+                rows = kline_csindex_realtime(code)
             elif code.startswith("2."):
                 rows = kline_eastmoney(code)
             else:
