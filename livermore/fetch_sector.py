@@ -110,11 +110,11 @@ def main():
         try:
             if sym == "AI":
                 try:
-                    # 东财当天收盘后即有数据，与股市/个股/持仓同步更新；
-                    # 中证官网 T+1 发布，仅作东财不通时的兜底。
-                    rows = kline_eastmoney("2." + code)
+                    # 中证官网稳定（T+1 发布），机房 IP 可直连；东财当天即有数据但
+                    # 对机房 IP 反爬（curl 52），仅作官网不通时的兜底。
+                    rows = kline_csindex(code)
                 except Exception:
-                    rows = kline_csindex(code)   # 东财节点全断时回退中证官网
+                    rows = kline_eastmoney("2." + code)   # 官网不通时回退东财
             elif code.startswith("2."):
                 rows = kline_eastmoney(code)
             else:
