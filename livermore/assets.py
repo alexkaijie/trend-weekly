@@ -583,10 +583,11 @@ TPL_COMM = (
     '    grid: {left: 12, right: 70, top: 44, bottom: compact ? 88 : 72},\n'
     '    tooltip: {\n'
     "      trigger: 'axis',\n"
+    "      confine: true,\n"
     "      axisPointer: {type: 'cross', crossStyle: {color: '#b8c1d1'}, lineStyle: {color: '#b8c1d1', type: 'dashed'}, label: {backgroundColor: '#3b4557', color: '#ffffff', fontSize: 10, padding: [3, 5], borderRadius: 3}},\n"
     "      backgroundColor: '#ffffff', borderColor: '#dde3ec', borderWidth: 1,\n"
     "      padding: [10, 12], textStyle: {color: '#1a2130', fontSize: 12},\n"
-    "      extraCssText: 'box-shadow:0 8px 24px -8px rgba(16,24,40,.22);border-radius:8px;',\n"
+    "      extraCssText: 'box-shadow:0 8px 24px -8px rgba(16,24,40,.22);border-radius:8px;max-width:calc(100vw - 76px);white-space:normal;word-break:break-word;line-height:1.55;',\n"
     '      formatter: function (ps) {\n'
     '        const av = ps[0].axisValue;\n'
     '        const ai = d.dates.indexOf(av);\n'
@@ -1530,10 +1531,11 @@ TPL_STOCK = (
     '    grid: {left: 12, right: 70, top: 44, bottom: compact ? 88 : 72},\n'
     '    tooltip: {\n'
     "      trigger: 'axis',\n"
+    "      confine: true,\n"
     "      axisPointer: {type: 'cross', crossStyle: {color: '#b8c1d1'}, lineStyle: {color: '#b8c1d1', type: 'dashed'}, label: {backgroundColor: '#3b4557', color: '#ffffff', fontSize: 10, padding: [3, 5], borderRadius: 3}},\n"
     "      backgroundColor: '#ffffff', borderColor: '#dde3ec', borderWidth: 1,\n"
     "      padding: [10, 12], textStyle: {color: '#1a2130', fontSize: 12},\n"
-    "      extraCssText: 'box-shadow:0 8px 24px -8px rgba(16,24,40,.22);border-radius:8px;',\n"
+    "      extraCssText: 'box-shadow:0 8px 24px -8px rgba(16,24,40,.22);border-radius:8px;max-width:calc(100vw - 76px);white-space:normal;word-break:break-word;line-height:1.55;',\n"
     '      formatter: function (ps) {\n'
     '        const av = ps[0].axisValue;\n'
     '        const ai = d.dates.indexOf(av);\n'
