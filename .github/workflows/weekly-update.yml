@@ -2,15 +2,20 @@ name: 行情报告 · 每日收盘后更新
 
 on:
   schedule:
-    # 避开整点：GitHub 每小时 0 分负载最高，整点 cron 常被延迟甚至跳过
-    # A 股 15:00 收盘 → 北京 15:11（UTC 07:11），周一至周五
-    - cron: "11 7 * * 1-5"
-    # 港股 16:00 收盘（含 16:10 收盘竞价）→ 北京 16:12（UTC 08:12），周一至周五
-    - cron: "12 8 * * 1-5"
-    # 补漏：中证指数官网当日数据要晚间才发布 → 北京 21:23（UTC 13:23），无变化自动跳过
+    # 多时间点兜底：免费版定时常在高峰被跳过，收盘后设多个尝试点；
+    # 脚本自带"数据无变化不提交"判断，重跑不会重复发布。
+    # A 股 15:00 收盘 → 北京 15:06 / 15:21 / 15:41（UTC 07:06 / 07:21 / 07:41）
+    - cron: "6 7 * * 1-5"
+    - cron: "21 7 * * 1-5"
+    - cron: "41 7 * * 1-5"
+    # 港股 16:00 收盘（含 16:10 竞价）→ 北京 16:16 / 16:31（UTC 08:16 / 08:31）
+    - cron: "16 8 * * 1-5"
+    - cron: "31 8 * * 1-5"
+    # 补漏：中证指数官网晚间发布 → 北京 21:23（UTC 13:23）
     - cron: "23 13 * * 1-5"
-    # 美股 16:00 ET 收盘 +16 分钟 → UTC 21:16（北京次日 05:16），周二至周六
+    # 美股 16:00 ET 收盘 → UTC 21:16 / 21:41（北京次日 05:16 / 05:41）
     - cron: "16 21 * * 1-5"
+    - cron: "41 21 * * 1-5"
   workflow_dispatch: {}
 
 permissions:
@@ -45,11 +50,11 @@ jobs:
         run: |
           # 按触发本次运行的 cron 决定抓取范围，避免商品盘中价反复触发重建
           case "${{ github.event.schedule }}" in
-            "11 7 * * 1-5")  export SECTIONS=cn ;;
-            "12 8 * * 1-5")  export SECTIONS=hk ;;
-            "23 13 * * 1-5") export SECTIONS=sector ;;
-            "16 21 * * 1-5") export SECTIONS=us ;;
-            *)               export SECTIONS=all ;;
+            "6 7 "*|"21 7 "*|"41 7 "*)   export SECTIONS=cn ;;
+            "16 8 "*|"31 8 "*)           export SECTIONS=hk ;;
+            "23 13 "*)                   export SECTIONS=sector ;;
+            "16 21 "*|"41 21 "*)         export SECTIONS=us ;;
+            *)                           export SECTIONS=all ;;
           esac
           echo "本次抓取范围：$SECTIONS"
           mkdir -p dist
