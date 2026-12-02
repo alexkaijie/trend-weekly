@@ -16,7 +16,12 @@ on:
     # 美股 16:00 ET 收盘 → UTC 21:16 / 21:41（北京次日 05:16 / 05:41）
     - cron: "16 21 * * 1-5"
     - cron: "41 21 * * 1-5"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      skip_fetch:
+        description: '仅部署：跳过抓取，直接用仓库现有 dist/index.html（用于纯样式/文案调整）'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -43,6 +48,7 @@ jobs:
         run: pip install --quiet numpy pandas
 
       - name: 抓取行情并生成报告
+        if: ${{ github.event.inputs.skip_fetch != 'true' }}
         env:
           SKIP_PUBLISH: "1"
           OUT_DIR: ${{ runner.temp }}/build
@@ -76,6 +82,11 @@ jobs:
       - name: 提交最新数据
         id: commit
         run: |
+          if [ "${{ github.event.inputs.skip_fetch }}" = "true" ]; then
+            echo "仅部署模式：直接使用仓库现有 dist/index.html"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
