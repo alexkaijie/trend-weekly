@@ -405,8 +405,8 @@
           -webkit-tap-highlight-color:transparent}
   .subtab:hover{background:#eef2f9;color:var(--txt)}
   .subtab.on{background:#fdfaf3;border-color:#d6bd8a;color:#8a6420;font-weight:600}
-  /* 二级菜单趋势箭头：上涨红色▲、下跌绿色▼ */
-  .subtab .arr{font-size:10px;line-height:1;vertical-align:1px;margin-left:4px}
+  /* 二级菜单趋势箭头：上涨红色↑、下跌绿色↓ */
+  .subtab .arr{font-size:12px;line-height:1;vertical-align:-1px;margin-left:4px;font-weight:700}
   .subtab .arr.up{color:var(--red)}
   .subtab .arr.dn{color:var(--green)}
   /* 下沉进品种内容的大卡片：作为该品种概览，不再是切换器 */
@@ -7352,16 +7352,16 @@ boot(Object.keys(DATA)[0]);
         } else {
           b.textContent = sym;
         }
-        // 趋势箭头：读取卡片 badge 的当前趋势，上涨红▲、下跌绿▼
+        // 趋势箭头：读取卡片 badge 的当前趋势，上涨红↑、下跌绿↓
         var badge = card.querySelector('.badge span');
         var trend = badge ? badge.textContent.trim() : '';
         if (trend.indexOf('上涨趋势') >= 0) {
           var a = document.createElement('span');
-          a.className = 'arr up'; a.textContent = '▲';
+          a.className = 'arr up'; a.textContent = '↑';
           a.title = trend; b.appendChild(a);
         } else if (trend.indexOf('下跌趋势') >= 0) {
           var d = document.createElement('span');
-          d.className = 'arr dn'; d.textContent = '▼';
+          d.className = 'arr dn'; d.textContent = '↓';
           d.title = trend; b.appendChild(d);
         }
         inner.appendChild(b);
