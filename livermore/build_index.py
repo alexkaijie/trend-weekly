@@ -176,8 +176,12 @@ def main():
   .subtab.on{background:#fdfaf3;border-color:#d6bd8a;color:#8a6420;font-weight:600}
   /* 下沉进品种内容的大卡片：作为该品种概览，不再是切换器 */
   .panel>.card{margin:0 0 18px}
-  /* 一级/二级导航之间的认知头部已移除，收紧卡片区顶部留白 */
-  #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:14px}
+  /* 一级/二级导航之间的认知头部已移除：收紧顶部留白、去掉首个 section 残留的 52px 上边距 */
+  #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:6px}
+  .pane .wrap > section:first-child{margin-top:0}
+  /* 二级导航抵消 wrap 左右内边距，与一级导航内容左边缘对齐 */
+  .subnav{margin-left:-28px;margin-right:-28px}
+  .subnav-in{padding-left:20px;padding-right:20px}
   /* 数据更新时间：下沉到每张卡片，置于卡片名称行右侧 */
   .card .asof{font-size:10.5px;color:var(--dim);font-weight:400;letter-spacing:0;white-space:nowrap}
   .card .asof b{color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
@@ -198,12 +202,12 @@ def main():
     #nav .nv-tab{padding:6px 10px;font-size:13px}
     #nav .nv-tabs{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);
                   mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%)}
-    .subnav{top:46px}
+    .subnav{top:46px;margin-left:-16px;margin-right:-16px}
     .subnav-in{padding:6px 12px;gap:5px;
                -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 20px),transparent 100%);
                mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 20px),transparent 100%)}
     .subtab{font-size:12px;padding:5px 11px}
-    #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:20px}
+    #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:6px}
   }
 """
     nav_html = ['<nav id="nav"><div class="nv-in"><span class="nv-brand">行情趋势分析</span><div class="nv-tabs">']
