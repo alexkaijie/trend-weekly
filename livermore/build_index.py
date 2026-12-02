@@ -78,8 +78,8 @@ def wrap_js(js, key):
         "Object.keys(charts).forEach(k => charts[k].resize());",
         "Object.keys(charts).forEach(function (k) { if (root.offsetParent !== null) charts[k].resize(); });",
     )
-    # 切品种后滚动定位：让出 56px 给顶部导航
-    js = js.replace("p.getBoundingClientRect().top - 12", "p.getBoundingClientRect().top - 62")
+    # 切品种后滚动定位：让出一/二级导航的高度（一级 50 + 二级约 62）
+    js = js.replace("p.getBoundingClientRect().top - 12", "p.getBoundingClientRect().top - 116")
 
     head = (
         "window.__FACT['%s'] = function () {\n"
@@ -143,9 +143,24 @@ def main():
   #nav .nv-tab.on small{color:#5c7bb0}
   .pane{display:none}
   .pane.on{display:block}
-  [id^="chart-"]{scroll-margin-top:66px}
-  /* 报告内的品种切换条原本吸顶，现在要让出导航高度 */
-  .tabs{top:50px}
+  /* ---- 二级导航：品种切换，吸顶到一级导航下方 ---- */
+  .subnav{position:sticky;top:50px;z-index:90;background:rgba(255,255,255,.96);
+          -webkit-backdrop-filter:saturate(180%) blur(12px);backdrop-filter:saturate(180%) blur(12px);
+          border-bottom:1px solid var(--line2)}
+  .subnav-in{max-width:1200px;margin:0 auto;padding:7px 20px;display:flex;gap:6px;
+             overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .subnav-in::-webkit-scrollbar{display:none}
+  .subtab{flex:0 0 auto;appearance:none;border:1px solid transparent;background:var(--soft);
+          color:var(--muted);font-size:12.5px;font-family:inherit;padding:6px 13px;border-radius:7px;
+          cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s;
+          -webkit-tap-highlight-color:transparent}
+  .subtab:hover{background:#eef2f9;color:var(--txt)}
+  .subtab.on{background:#fdfaf3;border-color:#d6bd8a;color:#8a6420;font-weight:600}
+  /* 下沉进品种内容的大卡片：作为该品种概览，不再是切换器 */
+  .panel>.card{margin:0 0 18px}
+  [id^="chart-"]{scroll-margin-top:118px}
+  /* 报告内旧的品种切换条已由二级导航取代 */
+  .tabs{display:none}
   #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:38px}
   @media(max-width:640px){
     #nav .nv-in{height:46px;padding:0 12px;gap:8px}
@@ -153,7 +168,12 @@ def main():
     #nav .nv-tab{padding:6px 10px;font-size:13px}
     #nav .nv-tabs{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);
                   mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%)}
-    #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:24px}
+    .subnav{top:46px}
+    .subnav-in{padding:6px 12px;gap:5px;
+               -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 20px),transparent 100%);
+               mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 20px),transparent 100%)}
+    .subtab{font-size:12px;padding:5px 11px}
+    #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:20px}
   }
 """
     nav_html = ['<nav id="nav"><div class="nv-in"><span class="nv-brand">行情趋势分析</span><div class="nv-tabs">']
@@ -187,6 +207,39 @@ def main():
     return API[k];
   }
 
+  // 二级导航：在每个 pane 生成品种 tab，并把大卡片下沉到各自品种内容顶部
+  function buildSubnav() {
+    panes.forEach(function (pane) {
+      var k = pane.id.slice(5);
+      var cards = pane.querySelectorAll('.cards .card[data-t]');
+      if (!cards.length) return;
+      var bar = document.createElement('div');
+      bar.className = 'subnav';
+      var inner = document.createElement('div');
+      inner.className = 'subnav-in';
+      Array.prototype.slice.call(cards).forEach(function (card) {
+        var sym = card.dataset.t;
+        var nm = card.querySelector('.cname');
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'subtab' + (card.classList.contains('on') ? ' on' : '');
+        b.dataset.act = 'showTab';
+        b.dataset.key = '1';
+        b.dataset.arg = JSON.stringify([sym]);
+        b.dataset.t = sym;
+        b.textContent = nm ? nm.textContent.trim() : sym;
+        inner.appendChild(b);
+        // 卡片下沉到对应品种 panel 顶部
+        var panel = pane.querySelector('#p-' + sym);
+        if (panel && card.parentNode !== panel) panel.insertBefore(card, panel.firstChild);
+      });
+      bar.appendChild(inner);
+      var box = pane.querySelector('.cards');
+      if (box) box.parentNode.insertBefore(bar, box);
+    });
+  }
+  buildSubnav();
+
   function show(k, push) {
     var pane = document.getElementById('pane-' + k);
     if (!pane) return;
@@ -211,7 +264,17 @@ def main():
     var act = el.dataset.act;
     var args = [];
     if (el.dataset.arg) { try { args = JSON.parse(el.dataset.arg); } catch (e) { args = []; } }
-    if (act === 'showTab') api.showTab(args[0]);
+    if (act === 'showTab') {
+      api.showTab(args[0]);
+      pane.querySelectorAll('.subnav .subtab').forEach(function (b) {
+        b.classList.toggle('on', b.dataset.t === args[0]);
+      });
+      var sb = pane.querySelector('.subnav-in');
+      var act2 = pane.querySelector('.subnav .subtab.on');
+      if (sb && act2 && sb.scrollWidth > sb.clientWidth) {
+        try { act2.scrollIntoView({block: 'nearest', inline: 'center', behavior: 'smooth'}); } catch (e) {}
+      }
+    }
     else if (act === 'focusPivot') api.focusPivot(args[0], args[1]);
     else if (act === 'toggleK') api.toggleK(el);
     else if (act === 'toggleVals') api.toggleVals(el);
