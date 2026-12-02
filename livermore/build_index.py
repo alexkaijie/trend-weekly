@@ -96,6 +96,7 @@ def wrap_js(js, key):
 
 def main():
     styles, panes, echarts = [], [], None
+    asofs = {}   # 每个 pane 的数据截止日，下沉到卡片显示
 
     for key, name, fname, desc in FILES:
         s = open(os.path.join(SRC, fname), encoding="utf-8").read()
@@ -106,6 +107,23 @@ def main():
         i = s.index('<div class="wrap">')
         j = s.index("<script>", i)
         body = s[i:j].rstrip()
+
+        # 数据更新时间：优先取 meta 里"截至最新收盘"的日期，否则取数据区间末尾
+        mnw = re.search(r'截至最新收盘\s*<span class="nw">([^<]*)</span>', body)
+        mrange = re.search(r'<b>数据</b>\s*\d{4}-\d{2}-\d{2}\s*→\s*(\d{4}-\d{2}-\d{2})', body)
+        asof = (mnw.group(1).strip() if mnw else '') or (mrange.group(1)[5:] if mrange else '')
+        asofs[key] = asof
+
+        # 删除一级/二级导航之间的认知头部：<h1> + 标语 + meta 说明行
+        body = re.sub(
+            r'\s*<h1>.*?</h1>\s*<p class="tagline">.*?</p>\s*<div class="meta">.*?</div>',
+            '\n', body, count=1, flags=re.S)
+
+        # 数据更新时间下沉：在每张卡片名称行后注入"数据至 MM-DD"
+        if asof:
+            asof_tag = '<span class="asof">数据至 <b>%s</b></span>' % asof
+            body = re.sub(r'(<div class="cname">[^<]*(?:<span class="unit">[^<]*</span>)?</div>)',
+                          r'\1' + asof_tag, body)
         panes.append((key, name, desc, conv_events(body)))
 
         k2 = s.rfind("<script>")
@@ -158,10 +176,22 @@ def main():
   .subtab.on{background:#fdfaf3;border-color:#d6bd8a;color:#8a6420;font-weight:600}
   /* 下沉进品种内容的大卡片：作为该品种概览，不再是切换器 */
   .panel>.card{margin:0 0 18px}
+  /* 一级/二级导航之间的认知头部已移除，收紧卡片区顶部留白 */
+  #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:14px}
+  /* 数据更新时间：下沉到每张卡片，置于卡片名称行右侧 */
+  .card .asof{font-size:10.5px;color:var(--dim);font-weight:400;letter-spacing:0;white-space:nowrap}
+  .card .asof b{color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+  /* 当前趋势 badge 常驻卡片右上角（窄屏媒体查询会把 card-top 改单列，这里覆盖回来） */
+  @media(max-width:960px){
+    .panel>.card .card-top{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+    .panel>.card .badge{align-self:start;white-space:nowrap;text-align:right;
+                         font-size:clamp(9px,2.6vw,11px);padding:3px 8px;line-height:1.5}
+    .panel>.card .badge span{display:block;white-space:nowrap}
+    .panel>.card .badge em{display:block;font-size:clamp(8px,2.3vw,10px);white-space:nowrap;margin-left:0}
+  }
   [id^="chart-"]{scroll-margin-top:118px}
   /* 报告内旧的品种切换条已由二级导航取代 */
   .tabs{display:none}
-  #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:38px}
   @media(max-width:640px){
     #nav .nv-in{height:46px;padding:0 12px;gap:8px}
     #nav .nv-brand{display:none}
@@ -188,8 +218,8 @@ def main():
     pane_html = []
     for idx, (key, name, desc, body, js) in enumerate(panes):
         on = " on" if idx == 0 else ""
-        pane_html.append('<section class="pane%s" id="pane-%s" data-name="%s">\n%s\n</section>'
-                         % (on, key, name, body))
+        pane_html.append('<section class="pane%s" id="pane-%s" data-name="%s" data-asof="%s">\n%s\n</section>'
+                         % (on, key, name, asofs.get(key, ""), body))
 
     script_js = []
     for (key, name, desc, body, js) in panes:
