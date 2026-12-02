@@ -16,7 +16,7 @@ PUB = os.environ.get("PUB_HTML", "/root/.site_publish/index.html")
 
 FILES = [
     ("shb", "股市", "股市行情趋势分析.html", "3 个指数"),
-    ("sector", "板块", "板块行情趋势分析.html", "3 个板块指数"),
+    ("sector", "板块", "板块行情趋势分析.html", "4 个板块指数"),
     ("goods", "商品", "商品行情趋势分析.html", "3 个商品"),
     ("stk", "个股", "个股行情趋势分析.html", "6 个品种"),
     ("hold", "持仓", "持仓行情趋势分析.html", "3 只持仓"),
@@ -227,7 +227,15 @@ def main():
         b.dataset.key = '1';
         b.dataset.arg = JSON.stringify([sym]);
         b.dataset.t = sym;
-        b.textContent = nm ? nm.textContent.trim() : sym;
+        // 只取标的名称，剔除卡片名称里的单位（.unit，如 美元/盎司、元）
+        if (nm) {
+          var label = nm.cloneNode(true);
+          var unit = label.querySelector('.unit');
+          if (unit) unit.remove();
+          b.textContent = label.textContent.trim() || sym;
+        } else {
+          b.textContent = sym;
+        }
         inner.appendChild(b);
         // 卡片下沉到对应品种 panel 顶部
         var panel = pane.querySelector('#p-' + sym);
