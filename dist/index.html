@@ -427,7 +427,7 @@
 </style>
 </head>
 <body>
-<nav id="nav"><div class="nv-in"><span class="nv-brand">行情趋势分析</span><div class="nv-tabs"><button class="nv-tab on" data-k="shb" type="button">股市<small>3 个指数</small></button><button class="nv-tab" data-k="sector" type="button">板块<small>3 个板块指数</small></button><button class="nv-tab" data-k="goods" type="button">商品<small>3 个商品</small></button><button class="nv-tab" data-k="stk" type="button">个股<small>6 个品种</small></button><button class="nv-tab" data-k="hold" type="button">持仓<small>3 只持仓</small></button></div></div></nav>
+<nav id="nav"><div class="nv-in"><span class="nv-brand">行情趋势分析</span><div class="nv-tabs"><button class="nv-tab on" data-k="shb" type="button">股市<small>3 个指数</small></button><button class="nv-tab" data-k="sector" type="button">板块<small>4 个板块指数</small></button><button class="nv-tab" data-k="goods" type="button">商品<small>3 个商品</small></button><button class="nv-tab" data-k="stk" type="button">个股<small>6 个品种</small></button><button class="nv-tab" data-k="hold" type="button">持仓<small>3 只持仓</small></button></div></div></nav>
 <section class="pane on" id="pane-shb" data-name="股市">
 <div class="wrap">
   <h1>股市行情趋势分析</h1>
@@ -7358,7 +7358,15 @@ boot(Object.keys(DATA)[0]);
         b.dataset.key = '1';
         b.dataset.arg = JSON.stringify([sym]);
         b.dataset.t = sym;
-        b.textContent = nm ? nm.textContent.trim() : sym;
+        // 只取标的名称，剔除卡片名称里的单位（.unit，如 美元/盎司、元）
+        if (nm) {
+          var label = nm.cloneNode(true);
+          var unit = label.querySelector('.unit');
+          if (unit) unit.remove();
+          b.textContent = label.textContent.trim() || sym;
+        } else {
+          b.textContent = sym;
+        }
         inner.appendChild(b);
         // 卡片下沉到对应品种 panel 顶部
         var panel = pane.querySelector('#p-' + sym);
