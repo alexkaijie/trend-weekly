@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""抓取三个板块指数日线，写入 ./data/{AI,BIO,AERO}.json
+"""抓取四个板块指数日线，写入 ./data/{AI,BIO,NE,ROBOT}.json
 
-指数：人工智能 930713（东方财富，新浪无此指数）、生物医药 399441（新浪）、中证军工 399967（新浪）。
+指数：人工智能 930713、中证新能源 399808、中证机器人 H30590（均走中证官网，
+历史 T+1 + 当日实时行情合并，稳定且当天更新）；生物医药 399441（新浪）。
 可用 STK_AS_OF=YYYY-MM-DD 统一截止日，保证与其他报告同一快照。
 """
 import json
@@ -15,10 +16,13 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/122 Safari/537.36")
 
 JOBS = [
-    ("AI",   "人工智能", "930713"),     # 中证指数官网，指数点位
-    ("BIO",  "生物医药", "sz399441"),
-    ("AERO", "中证军工", "sz399967"),
+    ("AI",    "人工智能", "930713"),    # 中证官网：历史 T+1 + 当日实时
+    ("BIO",   "生物医药", "sz399441"),  # 新浪
+    ("NE",    "新能源",   "399808"),    # 中证新能源指数，中证官网
+    ("ROBOT", "机器人",   "H30590"),    # 中证机器人指数，中证官网
 ]
+# 走中证官网实时接口（历史 T+1 + 当日行情合并）的代码
+CSINDEX_CODES = {"930713", "399808", "H30590"}
 AS_OF = os.environ.get("STK_AS_OF", "")
 
 
@@ -75,8 +79,12 @@ def kline_csindex(code, n=3000):
         dt = str(x["tradeDate"])
         if len(dt) == 8:
             dt = f"{dt[:4]}-{dt[4:6]}-{dt[6:8]}"
-        rows.append(dict(date=dt, open=float(x["open"]), high=float(x["high"]),
-                         low=float(x["low"]), close=float(x["close"]),
+        close = float(x["close"])
+        # 部分老指数（如 H30590 机器人）历史段 open/high/low 为 null，用收盘价合成 OHLC
+        op = float(x["open"]) if x.get("open") is not None else close
+        hi = float(x["high"]) if x.get("high") is not None else close
+        lo = float(x["low"]) if x.get("low") is not None else close
+        rows.append(dict(date=dt, open=op, high=hi, low=lo, close=close,
                          volume=float(x.get("tradingVol") or 0)))
     rows.sort(key=lambda x: x["date"])
     if AS_OF:
@@ -146,7 +154,7 @@ def main():
     for sym, name, code in JOBS:
         path = os.path.join(DATA, f"{sym}.json")
         try:
-            if sym == "AI":
+            if code in CSINDEX_CODES:
                 # 中证官网同域名：历史 T+1 + 当日实时行情合并，稳定且当天更新
                 rows = kline_csindex_realtime(code)
             elif code.startswith("2."):
