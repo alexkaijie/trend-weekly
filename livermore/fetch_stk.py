@@ -11,6 +11,8 @@ import re
 import subprocess
 import sys
 
+import livek
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -82,6 +84,11 @@ def main():
         try:
             raw = kline(code)                      # 交易所原始价（不复权）
             raw.sort(key=lambda x: x["date"])
+            # 当日补全：历史日 K 还没出今天那根时，用新浪实时接口补一根（不复权，与 raw 同口径）
+            try:
+                raw, _ = livek.merge(raw, livek.sina_a(code))
+            except Exception:
+                pass
             if AS_OF:
                 raw = [r for r in raw if r["date"] <= AS_OF]
             raw_out = [dict(date=r["date"], open=r["open"], high=r["high"],
