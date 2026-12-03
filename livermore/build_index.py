@@ -14,12 +14,13 @@ OUT = [os.environ.get("OUT_HTML") or "/workspace/index.html"]
 # （GitHub Actions 等无沙箱环境可设 PUB_HTML="" 跳过）
 PUB = os.environ.get("PUB_HTML", "/root/.site_publish/index.html")
 
+# desc 只存单位后缀，数量在 main() 里按各板块实际品种数动态生成，避免写死-digit 造成菜单数量失真
 FILES = [
-    ("shb", "股市", "股市行情趋势分析.html", "3 个指数"),
-    ("sector", "板块", "板块行情趋势分析.html", "4 个板块指数"),
-    ("goods", "商品", "商品行情趋势分析.html", "3 个商品"),
-    ("stk", "个股", "个股行情趋势分析.html", "6 个品种"),
-    ("hold", "持仓", "持仓行情趋势分析.html", "3 只持仓"),
+    ("shb", "股市", "股市行情趋势分析.html", "个指数"),
+    ("sector", "板块", "板块行情趋势分析.html", "个板块指数"),
+    ("goods", "商品", "商品行情趋势分析.html", "个商品"),
+    ("stk", "个股", "个股行情趋势分析.html", "个品种"),
+    ("hold", "持仓", "持仓行情趋势分析.html", "只持仓"),
 ]
 
 
@@ -97,6 +98,7 @@ def wrap_js(js, key):
 def main():
     styles, panes, echarts = [], [], None
     asofs = {}   # 每个 pane 的数据截止日，下沉到卡片显示
+    descs = {}   # 每个 pane 的导航数量文案（按实际品种数动态生成）
 
     for key, name, fname, desc in FILES:
         s = open(os.path.join(SRC, fname), encoding="utf-8").read()
@@ -140,6 +142,9 @@ def main():
             return m.group(1) + '<span class="asof">数据至 <b>%s</b></span>' % d
         if per_asof or asof:
             body = card_pat.sub(_inject_asof, body)
+        # 导航数量文案：按本板块实际品种数动态生成，杜绝菜单写死数量
+        desc = ("%d %s" % (len(per_asof), desc)) if per_asof else desc
+        descs[key] = desc
         panes.append((key, name, desc, conv_events(body)))
 
         k2 = s.rfind("<script>")
@@ -231,11 +236,11 @@ def main():
   }
 """
     nav_html = ['<nav id="nav"><div class="nv-in"><span class="nv-brand">行情趋势分析</span><div class="nv-tabs">']
-    for idx, (key, name, fname, desc) in enumerate(FILES):
+    for idx, (key, name, fname, unit) in enumerate(FILES):
         on = " on" if idx == 0 else ""
         nav_html.append(
             '<button class="nv-tab%s" data-k="%s" type="button">%s<small>%s</small></button>'
-            % (on, key, name, desc)
+            % (on, key, name, descs.get(key, unit))
         )
     nav_html.append("</div></div></nav>")
 

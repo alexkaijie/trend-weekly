@@ -1,6 +1,9 @@
 name: 行情报告 · 每日收盘后更新
 
 on:
+  # 本地 push 代码后自动部署仓库现有 dist/index.html（不重新抓数据，避免覆盖手工整理的数据）
+  push:
+    branches: [main]
   # 外部定时（cron-job.org）通过 API 触发，用 section 指定抓取范围
   workflow_dispatch:
     inputs:
@@ -44,7 +47,7 @@ jobs:
         run: pip install --quiet numpy pandas
 
       - name: 抓取行情并生成报告
-        if: ${{ github.event.inputs.skip_fetch != 'true' }}
+        if: ${{ github.event_name != 'push' && github.event.inputs.skip_fetch != 'true' }}
         env:
           SKIP_PUBLISH: "1"
           OUT_DIR: ${{ runner.temp }}/build
@@ -77,7 +80,7 @@ jobs:
       - name: 提交最新数据
         id: commit
         run: |
-          if [ "${{ github.event.inputs.skip_fetch }}" = "true" ]; then
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.skip_fetch }}" = "true" ]; then
             echo "仅部署模式：直接使用仓库现有 dist/index.html"
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
