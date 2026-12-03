@@ -77,6 +77,18 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
             _e = _idxs[_k + 1] if _k + 1 < len(_idxs) else len(df)
             for _t in range(_s, _e):
                 col_at[_t] = _last[_s]
+    # 换栏口径：从一个端点反向走满一个摆动幅度就换栏，不必等这个极值自己被反向确认。
+    # classify 的已确认端点已经按此换栏；缺的是最后确认端点之后的那一段——价格已经
+    # 反向走满（tail_point 成立）、只是还没被反向确认成端点，旧版把它挂在上一栏不动。
+    # 这里补上：从确认日（反向走满那天）起换到反向第一档栏——高点是自然回调 NRe，
+    # 低点是自然回升 NR，与「反向走满即换栏」一致。关键点仍由已确认端点决定，不动。
+    if piv:
+        _lp = engine.tail_point(df, piv, na, iv, pts)
+        if _lp:
+            _from = piv[-1][3] if piv[-1][3] is not None else piv[-1][0]
+            _to = "NRe" if _lp[1] == "L" else "NR"
+            for _t in range(_from, len(df)):
+                col_at[_t] = _to
     ptr = 0
     key_h = key_l = None
     key_h_i = key_l_i = None
