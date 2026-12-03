@@ -146,14 +146,19 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
             if dead_h and dnv <= key_h:
                 dead_h = False                                                        # 跌回关键点下方，重新等下一次到点
 
+        # 进带低点必须足够低：让「进带低点 + 回升幅度」的触发价仍落在支撑带内(<=带上沿 key_l+pn)，
+        # 即 low_ref <= key_l + pn - rb。否则只是擦到带上沿就进带、再用带外旧低点+rb 追高
+        # （如白银 2026/12/02 擦 41.42 进带、却在 44.08 买，离支撑 38.42 已 +14.7%）。
+        # 点数口径 pn=rb=band 时等价于必须真正踩到关键点 key_l 附近。
+        _entry_ceiling = _up(key_l, pn - rb, pts) if key_l is not None else None
         if key_l is not None:
             if armed_l:
-                if (low_ref is None or l[i] < low_ref) and l[i] <= _up(key_l, pn, pts):
+                if (low_ref is None or l[i] < low_ref) and l[i] <= _entry_ceiling:
                     low_ref, low_ref_i = float(l[i]), i
                 if dnv < _dn(key_l, cf, pts):
                     armed_l, low_ref, low_ref_i = False, None, None                    # 跌破 → 这一轮回踩作废
                     dead_l = True                                                     # 关键点被有效跌破 → 作废，等新关键点
-            elif not dead_l and l[i] <= _up(key_l, pn, pts):
+            elif not dead_l and l[i] <= _entry_ceiling:
                 armed_l, low_ref, low_ref_i = True, float(l[i]), i                     # 首次/新关键点后回到带内，开始计
 
         # 回踩买点的“新鲜度”：必须先进带，且回升发生在进带之后（low_ref_i < i），
