@@ -13,7 +13,7 @@ RAW = True   # 不复权：交易所原始价
 PTS = True
 PARAMS = {"CNOOC": (4.0, 2.0), "ZJKY": (4.0, 2.0), "CATL": (40.0, 20.0), "SUNGROW": (6.0, 3.0), "SMIC": (8.0, 4.0), "CAMBR": (60.0, 30.0)}
 NAT, BUFF, CONFIRM, PAD, BAND = 4.0, 2.0, 2.0, 2.0, 2.0
-CFG = dict(engine_long.CFG, near=BAND, rebound=BAND, pb_near=BAND)
+CFG = dict(engine_long.CFG, near=BAND, rebound=BAND, pb_near=BAND/2)
 ASSETS = [
     ("CNOOC", "中国海油", "元", "600938.SH · 沪市主板", "#d92e3e"),
     ("ZJKY", "紫金矿业", "元", "601899.SH · 沪市主板", "#a67c2e"),
@@ -207,7 +207,7 @@ def build(sym):
         pend=_pend,
     )
     shadow = []
-    sg, tr, keys, _ = engine_long.run(df, **dict(CFG, near=band, rebound=band, pb_near=band), shadow=shadow,
+    sg, tr, keys, _ = engine_long.run(df, **dict(CFG, near=band, rebound=band, pb_near=band/2), shadow=shadow,
                                        nat=nat, confirm=confirm, pad=pad, buff=buff, pts=PTS)
     d["sig"] = [dict(i=x["i"], k="B", p=x["price"], key=x["key"], t=x["kind"],
                      kd=x["key_date"][5:].replace("-", "/"), stop=round(_dn(x["key"], band, PTS), 2)) for x in sg]
@@ -642,8 +642,8 @@ def sig_block(sym):
                    f'新的支撑看 {d["seg_lo"]:,.2f}（{d["seg_lo_date"]} 低点）——回踩此处不破、回升 {d["band"]:g} 元即最佳买点；'
                    f'或次佳买点（{d["next_buy"]:,.2f}，盘中站上即买）</p>')
     else:
-        posline = (f'<p class="posline"><b>下一个买点</b>　最佳买点（下方关键点 {d["sup"]:,.2f} 上下 {d["band"]:g} 元，'
-                   f'即 {_dn(d["sup"], d["band"], PTS):,.2f}~{_up(d["sup"], d["band"], PTS):,.2f} 带内回踩、回升 {d["band"]:g} 元）'
+        posline = (f'<p class="posline"><b>下一个买点</b>　最佳买点（下方关键点 {d["sup"]:,.2f} 上下 {d["band"]/2:g} 元，'
+                   f'即 {_dn(d["sup"], d["band"]/2, PTS):,.2f}~{_up(d["sup"], d["band"]/2, PTS):,.2f} 带内回踩、回升 {d["band"]:g} 元）'
                    f'或次佳买点（{d["next_buy"]:,.2f}，盘中站上即买）</p>')
     KIND = {"brk": ("次佳买点", "sec"), "pb": ("最佳买点", "best")}
     rows = []
@@ -820,7 +820,7 @@ def param_cmp(sym):
     df = load(sym, start=START, raw=RAW)
     for nat, cf in TRIPLE[sym]:
         label = f"{nat:g} 元 / {cf:g} 元"
-        cfg = dict(engine_long.CFG, near=cf, rebound=cf, pb_near=cf)
+        cfg = dict(engine_long.CFG, near=cf, rebound=cf, pb_near=cf/2)
         sg, tr, k, _ = engine_long.run(df, **cfg, nat=nat, confirm=cf, pad=cf, buff=cf, pts=PTS)
         st = engine_long.stats(tr)
         op = next((t for t in tr if t.get("open")), None)

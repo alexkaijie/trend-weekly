@@ -25,7 +25,7 @@ def pset(sym):
 
 def CFG_OF(sym):
     return dict(engine_long.CFG, near=PARAMS[sym]["band"], rebound=PARAMS[sym]["band"],
-                pb_near=PARAMS[sym]["band"])
+                pb_near=PARAMS[sym]["band"]/2)
 ASSETS = [
     ("GC", "COMEX 黄金", "美元/盎司", "COMEX GC 连续合约", "#a67c2e"),
     ("SI", "COMEX 白银", "美元/盎司", "COMEX SI 连续合约", "#8b9ab4"),
@@ -556,7 +556,7 @@ def sig_block(sym):
                    f'或次佳买点（{d["next_buy"]:,.2f}，盘中站上）</p>')
     else:
         _b = PARAMS[sym]["band"]
-        posline = (f'<p class="posline"><b>下一个买点</b>　最佳买点（{d["sup"]:,.2f} 上下 {_b:g} 美元 回踩、回升 {_b:g} 美元）'
+        posline = (f'<p class="posline"><b>下一个买点</b>　最佳买点（{d["sup"]:,.2f} 上下 {_b/2:g} 美元 回踩、回升 {_b:g} 美元）'
                    f'或次佳买点（{d["next_buy"]:,.2f}，盘中站上）</p>')
     KIND = {"brk": ("次佳买点", "sec"), "pb": ("最佳买点", "best")}
     rows = []
@@ -727,7 +727,7 @@ def param_cmp(sym):
     df = load(sym, start=START)
     for nat, cf in TIERS[sym]:
         label = f"{nat:g} / {cf:g} 美元"
-        cfg = dict(engine_long.CFG, near=cf, rebound=cf, pb_near=cf)
+        cfg = dict(engine_long.CFG, near=cf, rebound=cf, pb_near=cf/2)
         sg, tr, k, _ = engine_long.run(df, **cfg, nat=nat, confirm=cf, pad=cf, buff=cf, pts=True)
         st = engine_long.stats(tr)
         op = next((t for t in tr if t.get("open")), None)

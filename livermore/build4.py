@@ -11,7 +11,7 @@ START = "2025-01-01"
 # 本版口径：200 点摆动 / 100 点突破（指数点位口径）
 NAT, BUFF, CONFIRM, PAD, BAND = 200.0, 100.0, 100.0, 100.0, 100.0
 PTS = True
-CFG = dict(engine_long.CFG, near=BAND, rebound=BAND, pb_near=BAND)
+CFG = dict(engine_long.CFG, near=BAND, rebound=BAND, pb_near=BAND/2)
 ASSETS = [
     ("SH", "上证指数", "点", "上证综指 000001.SH", "#d92e3e"),
     ("HSTECH", "恒生科技", "点", "恒生科技指数 HSTECH", "#8b9ab4"),
@@ -531,8 +531,8 @@ def sig_block(sym):
                    f'新的支撑看 {d["seg_lo"]:,.2f}（{d["seg_lo_date"]} 低点）——回踩此处不破、回升一个突破即最佳买点；'
                    f'或次佳买点（{d["next_buy"]:,.2f}，盘中站上）</p>')
     else:
-        posline = (f'<p class="posline"><b>下一个买点</b>　最佳买点（下方关键点 {d["sup"]:,.2f} 上下 100 点，'
-                   f'即 {_dn(d["sup"], BAND, PTS):,.2f}~{_up(d["sup"], BAND, PTS):,.2f} 带内回踩、回升 100 点）'
+        posline = (f'<p class="posline"><b>下一个买点</b>　最佳买点（下方关键点 {d["sup"]:,.2f} 上下 {BAND/2:g} 点，'
+                   f'即 {_dn(d["sup"], BAND/2, PTS):,.2f}~{_up(d["sup"], BAND/2, PTS):,.2f} 带内回踩、回升 {BAND:g} 点）'
                    f'或次佳买点（{d["next_buy"]:,.2f}，盘中站上）</p>')
     KIND = {"brk": ("次佳买点", "sec"), "pb": ("最佳买点", "best")}
     rows = []
@@ -703,7 +703,7 @@ def param_cmp(sym):
                            ("200 点 / 100 点", NAT, CONFIRM),
                            ("250 点 / 125 点", 250.0, 125.0),
                            ("300 点 / 150 点", 300.0, 150.0)]:
-        cfg = dict(engine_long.CFG, near=cf, rebound=cf, pb_near=cf)
+        cfg = dict(engine_long.CFG, near=cf, rebound=cf, pb_near=cf/2)
         sg, tr, k, _ = engine_long.run(df, **cfg, nat=nat, confirm=cf, pad=cf, buff=cf, pts=PTS)
         st = engine_long.stats(tr)
         op = next((t for t in tr if t.get("open")), None)
