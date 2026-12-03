@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""抓取三只持仓个股日线（上海银行 / 申能股份 / 比亚迪），写入 ./data/*.json
+"""抓取三只持仓个股日线（上海银行 / 申能股份 / 中国海油），写入 ./data/*.json
 
 与 fetch_stk.py 共用同一套新浪接口与复权逻辑，只是标的换成持仓。
 """
@@ -13,7 +13,7 @@ from fetch_stk import kline, factors, adjust, DATA, AS_OF
 JOBS = [
     ("SHB", "上海银行", "sh601229"),
     ("SN",  "申能股份", "sh600642"),
-    ("BYD", "比亚迪",   "sz002594"),
+    ("CNOOC", "中国海油", "sh600938"),
 ]
 
 
