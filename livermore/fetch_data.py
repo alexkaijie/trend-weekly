@@ -12,6 +12,8 @@ import re
 import subprocess
 import sys
 
+import livek
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -79,6 +81,14 @@ JOBS = [
     ("GC",     "黄金",       lambda: sina_global("GC")),
 ]
 
+# 当日实时补全：历史日 K 尚未补出当天那根时，用实时行情接口合成一根（指数走腾讯）。
+# 商品（CL/SI/GC）24 小时交易、已有专门的收盘后时点，不走实时补全。
+LIVE = {
+    "SH":     lambda: livek.tencent("sh000001"),
+    "HSTECH": lambda: livek.tencent("hkHSTECH"),
+    "SPX":    lambda: livek.tencent("usINX"),
+}
+
 
 def main():
     os.makedirs(DATA, exist_ok=True)
@@ -101,11 +111,18 @@ def main():
             if not rows:
                 raise RuntimeError("空数据")
             rows.sort(key=lambda x: x["date"])
+            # 当日补全：历史还没出今天那根时，用实时接口补一根（失败则忽略）
+            added = False
+            if sym in LIVE:
+                try:
+                    rows, added = livek.merge(rows, LIVE[sym]())
+                except Exception:
+                    pass
             json.dump(rows, open(path, "w", encoding="utf-8"), ensure_ascii=False)
             last = rows[-1]
             print(f"{sym:<8}{name:<10}{len(rows):>7}  "
                   f"{rows[0]['date']} ~ {rows[-1]['date']}  "
-                  f"{float(last['close']):>10.2f}  更新")
+                  f"{float(last['close']):>10.2f}  更新" + ("（含当日实时）" if added else ""))
         except Exception as e:
             old = ""
             if os.path.exists(path):
