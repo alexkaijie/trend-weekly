@@ -605,7 +605,6 @@ def sig_block(sym):
           <tbody>{"".join(rows)}</tbody>
         </table></div>
         {('<p class="note">持有中一行：离场价一栏显示最新收盘价（标「现」），盈亏为该价对入场价的浮动盈亏（标「浮」，未实现），不计入上方「已平仓 / 胜率 / 盈亏比 / 累计」。</p>' if any(x.get("open") for x in d["trades"]) else "")}
-        <p class="scomment">{SCOMMENT[sym]}</p>
       </div>'''
 
 
@@ -651,7 +650,6 @@ def panel(sym, name, unit, src, accent, first=False, cmp=""):
         <div class="rec">
           <h3>行情记录 · 区间内 {len(d["recs"])} 笔</h3>
           {record_table(sym)}
-          <p class="note">▲ 高点　▼ 低点　日期由新到旧　{unote}点击任一行可在图上定位　<b>浅色数字</b>＝已入册、但没越过趋势栏极值（或还没被反向确认），未定为关键点　<b>一栏两条</b>＝进栏的初始值＋这一段的最终极值（同向再创新极值只就地更新最终值，不另起一条）　<b>同一天两条</b>＝原栏先收尾、新栏再接棒</p>
         </div>
       </div>
 
@@ -819,9 +817,6 @@ def param_block():
       同一段历史、只改一个参数：摆动幅度与突破幅度同步放大，其余条件完全一致。{("、".join(NAMES[s] for s, *_ in ASSETS))}各按自己的本页档居中，向窄两档、向宽两档各比两档。条形是净额＝已平合计＋在场浮动盈亏，单笔等权、不复利（与交易记录同口径）。<b>每格末尾的灰条是同品种首笔入场起的买入持有</b>——五档都可以拿它当基准，看规则到底赚了还是只赚了行情。</p>
     {"".join(blocks)}
     <p class="cmplead"><b>净额：</b>{"、".join(f'<b>{NAMES[s]} {g(s)}</b>' for s, *_ in ASSETS)}。</p>
-    <div class="cmpnote">
-      {leads}
-    </div>
     <p class="note">口径：净额＝已平合计＋在场浮动盈亏，单笔等权、不复利；买入持有＝按各品种首笔入场价持到最新收盘，中间不动。五档各自成套参数（摆动与突破同步放大），其余条件完全一致；{len(ASSETS)} 个品种独立计算，不做跨品种加总。</p>'''
 
 
