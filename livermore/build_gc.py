@@ -556,7 +556,7 @@ def sig_block(sym):
                    f'或次佳买点（{d["next_buy"]:,.2f}，盘中站上）</p>')
     else:
         _b = PARAMS[sym]["band"]
-        posline = (f'<p class="posline"><b>下一个买点</b>　最佳买点（{d["sup"]:,.2f} 上下 {_b/2:g} 美元 回踩、回升 {_b:g} 美元）'
+        posline = (f'<p class="posline"><b>下一个买点</b>　最佳买点（{d["sup"]:,.2f} 上下 {_b:g} 美元 回踩、回升 {_b:g} 美元）'
                    f'或次佳买点（{d["next_buy"]:,.2f}，盘中站上）</p>')
     KIND = {"brk": ("次佳买点", "sec"), "pb": ("最佳买点", "best")}
     rows = []

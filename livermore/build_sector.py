@@ -552,8 +552,8 @@ def sig_block(sym):
                    f'新的支撑看 {d["seg_lo"]:,.2f}（{d["seg_lo_date"]} 低点）——回踩此处不破、回升 {d["band"]:g} 点即最佳买点；'
                    f'或次佳买点（{d["next_buy"]:,.2f}，盘中站上即买）</p>')
     else:
-        posline = (f'<p class="posline"><b>下一个买点</b>　最佳买点（下方关键点 {d["sup"]:,.2f} 上下 {d["band"]/2:g} 点，'
-                   f'即 {_dn(d["sup"], d["band"]/2, PTS):,.2f}~{_up(d["sup"], d["band"]/2, PTS):,.2f} 带内回踩、回升 {d["band"]:g} 点）'
+        posline = (f'<p class="posline"><b>下一个买点</b>　最佳买点（下方关键点 {d["sup"]:,.2f} 上下 {d["band"]:g} 点，'
+                   f'即 {_dn(d["sup"], d["band"], PTS):,.2f}~{_up(d["sup"], d["band"], PTS):,.2f} 带内回踩、回升 {d["band"]:g} 点）'
                    f'或次佳买点（{d["next_buy"]:,.2f}，盘中站上即买）</p>')
     KIND = {"brk": ("次佳买点", "sec"), "pb": ("最佳买点", "best")}
     rows = []
