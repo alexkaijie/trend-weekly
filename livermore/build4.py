@@ -597,14 +597,6 @@ def panel(sym, name, unit, src, accent, first=False, cmp=""):
     return f'''
     <div class="panel" id="p-{sym}"{' style="display:block"' if first else ""}>
       <h2 class="panel-h">行情趋势</h2>
-      <div class="chart-head">
-        <div class="ch-l"><span class="dot" style="background:{accent}"></span>{name}
-          <span class="ch-sub">{sub}</span></div>
-        <div class="ch-r">
-          <span class="hint"><b>200 点摆动 / 100 点突破</b></span>
-        </div>
-      </div>
-      {keybar_top(sym)}
       <div class="chart" id="chart-{sym}"></div>
       <div class="legendrow">
         <span class="kitem"><i class="sw" style="background:{accent}"></i>日K</span>
@@ -623,6 +615,14 @@ def panel(sym, name, unit, src, accent, first=False, cmp=""):
         <span class="sitem"><svg class="tri" width="13" height="11" viewBox="0 0 13 11"><path d="M6.5 9.4 L11.6 1.6 H1.4 Z" fill="none" stroke="#12924e" stroke-width="1.7"/></svg>次佳卖点（向下突破）</span>
       </div>
 
+      <div class="chart-head">
+        <div class="ch-l"><span class="dot" style="background:{accent}"></span>{name}
+          <span class="ch-sub">{sub}</span></div>
+        <div class="ch-r">
+          <span class="hint"><b>200 点摆动 / 100 点突破</b></span>
+        </div>
+      </div>
+      {keybar_top(sym)}
       <div class="inspect" id="ins-{sym}" style="margin-top:14px"><span class="on">最新一笔 {d["last"]["date"][2:].replace("-", "/")}</span>　记录：<b>{d["last"]["label"]}</b>　{d["last"]["price"]:,.2f}　<span style="color:#8a93a6">（{"高点" if d["last"]["kind"] == "H" else "低点"}）· 点击图中任一标记查看对应记录</span></div>
 
       <div class="split">
