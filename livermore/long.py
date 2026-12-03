@@ -146,19 +146,23 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
             if dead_h and dnv <= key_h:
                 dead_h = False                                                        # 跌回关键点下方，重新等下一次到点
 
-        # 进带判定：带宽 pb_near 与突破 rebound 分开配置，带宽 = 突破 / 2。
-        # 只要擦到支撑带上沿(key_l + 带宽)就算进带，擦边也算；带因此比突破窄一半，
-        # 擦上沿的低点离关键点只有半个突破，不会像旧口径(带宽=突破)那样擦 41.42
-        # 却在 44.08 追高(白银 2026/12/02)。
+        # 进带判定：带宽 pb_near = 突破 / 2，带 = 关键点上下各带宽（严格对称）。
+        # 低点落在 [关键点-带宽, 关键点+带宽] 内即算进带，擦上下沿都算——
+        # 低于关键点（下沿到关键点）和高于关键点（关键点到上沿）两段都算进带。
+        # 上沿收窄到半个突破，避免旧口径(带宽=突破)擦 41.42 却在 44.08 追高(白银 2026/12/02)；
+        # 下沿同样收窄到半个突破，跌破下沿(超过半个突破)则本轮作废，等重新进带。
+        _entry_floor = _dn(key_l, pn, pts) if key_l is not None else None
         _entry_ceiling = _up(key_l, pn, pts) if key_l is not None else None
         if key_l is not None:
             if armed_l:
-                if (low_ref is None or l[i] < low_ref) and l[i] <= _entry_ceiling:
+                if (low_ref is None or l[i] < low_ref) and _entry_floor <= l[i] <= _entry_ceiling:
                     low_ref, low_ref_i = float(l[i]), i
                 if dnv < _dn(key_l, cf, pts):
                     armed_l, low_ref, low_ref_i = False, None, None                    # 跌破 → 这一轮回踩作废
                     dead_l = True                                                     # 关键点被有效跌破 → 作废，等新关键点
-            elif not dead_l and l[i] <= _entry_ceiling:
+                elif l[i] < _entry_floor:
+                    armed_l, low_ref, low_ref_i = False, None, None                    # 跌出带下沿 → 本轮作废，等重新进带
+            elif not dead_l and _entry_floor <= l[i] <= _entry_ceiling:
                 armed_l, low_ref, low_ref_i = True, float(l[i]), i                     # 首次/新关键点后回到带内，开始计
 
         # 回踩买点的“新鲜度”：必须先进带，且回升发生在进带之后（low_ref_i < i），
