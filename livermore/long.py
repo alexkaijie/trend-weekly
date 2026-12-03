@@ -39,7 +39,8 @@ def pivots(df, th=None, intra=True, pts=False):
 
 def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=None, only=None,
         pb_any=False, pb_mid=False, trace=None, rej_cross=False, stop_off=False, shadow=None,
-        nat=None, confirm=None, pad=None, buff=None, intra=None, pts=False, gap_max=None):
+        nat=None, confirm=None, pad=None, buff=None, intra=None, pts=False, gap_max=None,
+        phase=True):
     """rej_exit=True   持仓时也在上方关键点附近受阻 → 卖出
     trail_exit=True 从持仓期最高价回落 3% → 卖出（回撤止盈）
     near            卖出侧「到点」带宽（默认 1%）
@@ -61,7 +62,21 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
     # 同一根 K 线可能同时留下高、低两条记录（如海油 2026/03/04：冲 44.50、又砸到 39.07），
     # 两条的确认日不同（高 3/04、低 3/09）。按 (日期, 高低) 索引，避免低点记录把高点记录覆盖，
     # 导致还没确认的下关键点提前生效。
-    rmap = {(r["idx"], r["kind"]): r for r in engine.classify(df, piv, bf, na, tail=False, pts=pts)}
+    recs = engine.classify(df, piv, bf, na, tail=False, pts=pts)
+    rmap = {(r["idx"], r["kind"]): r for r in recs}
+    # 逐日六栏状态：买点进带只认「自然回调 NRe」，卖点进带只认「自然回升 NR」。
+    # 关键点确认后若价格直接暴涨/暴跌、从未进入对应自然栏，就不允许在这段里进带。
+    # 取自 classify 的栏位记录，按 idx 排序展开；同一天以最后一条（换栏后的新栏）为准。
+    col_at = [None] * len(df)
+    if recs:
+        _last = {}
+        for _r in recs:
+            _last[_r["idx"]] = _r["col"]
+        _idxs = sorted(_last)
+        for _k, _s in enumerate(_idxs):
+            _e = _idxs[_k + 1] if _k + 1 < len(_idxs) else len(df)
+            for _t in range(_s, _e):
+                col_at[_t] = _last[_s]
     ptr = 0
     key_h = key_l = None
     key_h_i = key_l_i = None
@@ -75,6 +90,7 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
     dead_h = dead_l = False            # 突破/破位后的冷却：要回到关键点内侧才重新武装
     high_ref = low_ref = None          # 到点之后的极点
     high_ref_i = low_ref_i = None
+    pb_band_col = rej_band_col = None  # 本轮进带时所处的六栏（诊断用）
     signals, trades, notes = [], [], []
     shadow_seen = set()
 
@@ -99,7 +115,8 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
                      key_date=dates[key_i], init=float(st), kind=kind)
         signals.append(dict(i=i, date=dates[i], price=round(float(price), 2),
                             key=round(float(key), 2), key_date=dates[key_i],
-                            stop=round(float(st), 2), kind=kind, trend=trend))
+                            stop=round(float(st), 2), kind=kind, trend=trend,
+                            band_col=(pb_band_col if kind == "pb" else None)))
 
     for i in range(n):
         # 1) 吸收已确认的关键点（确认日才生效，避免未来函数）
@@ -135,7 +152,8 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
 
         # 3) 到点状态（信号）：摸到关键点带就算“到达”，此后一直跟踪这波极点，
         #    直到反向走满一个幅度才确认——intra 看盘中，否则看收盘
-        # 最佳卖点的进带判定与买点同样按对称带处理：带宽与买点同值（pn = 突破的一半）。
+        # 最佳卖点的进带判定与买点同样按对称带处理：带宽与买点同值（pn = 一个突破），
+        # 且必须发生在「自然回升 NR」栏（确认关键点后等价格真正反弹到压力带才算进带）。
         # 高点落在 [关键点-带宽, 关键点+带宽] 内即算进带，擦上下沿都算——
         # 低于关键点（下沿到关键点）和高于关键点（关键点到上沿）两段都算进带；
         # 冲出上沿=突破成功（作废，仍用一个突破 cf），跌出下沿=本轮作废，等重新进带。
@@ -155,16 +173,17 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
                             and dnv <= _dn(high_ref, rb, pts) and c[i] <= _dn(high_ref, rb, pts):
                         rej_sig = dict(key=key_h, key_i=key_h_i, p=float(high_ref), pi=high_ref_i)
                     armed_h, high_ref, high_ref_i = False, None, None                  # 跌出带下沿 → 本轮作废，等重新进带
-            elif not dead_h and _res_floor <= h[i] <= _res_ceil:
-                armed_h, high_ref, high_ref_i = True, float(h[i]), i                   # 首次/新关键点后回到带内，开始计
+            elif not dead_h and (not phase or col_at[i] == "NR") and _res_floor <= h[i] <= _res_ceil:
+                armed_h, high_ref, high_ref_i = True, float(h[i]), i                   # 首次/新关键点后进入自然回升栏、回到带内，开始计
+                rej_band_col = col_at[i]
             if dead_h and dnv <= key_h:
                 dead_h = False                                                        # 跌回关键点下方，重新等下一次到点
 
-        # 进带判定：带宽 pb_near = 突破 / 2，带 = 关键点上下各带宽（严格对称）。
+        # 进带判定：带宽 pb_near = 一个突破，带 = 关键点上下各带宽（严格对称）。
+        # 且必须发生在「自然回调 NRe」栏（确认关键点后等价格真正回踩到支撑带才算进带）。
         # 低点落在 [关键点-带宽, 关键点+带宽] 内即算进带，擦上下沿都算——
         # 低于关键点（下沿到关键点）和高于关键点（关键点到上沿）两段都算进带。
-        # 上沿收窄到半个突破，避免旧口径(带宽=突破)擦 41.42 却在 44.08 追高(白银 2026/12/02)；
-        # 下沿同样收窄到半个突破，跌破下沿(超过半个突破)则本轮作废，等重新进带。
+        # 跌出下沿（超过一个突破）则本轮作废，等重新进带。
         _entry_floor = _dn(key_l, pn, pts) if key_l is not None else None
         _entry_ceiling = _up(key_l, pn, pts) if key_l is not None else None
         if key_l is not None:
@@ -176,8 +195,9 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
                     dead_l = True                                                     # 关键点被有效跌破 → 作废，等新关键点
                 elif l[i] < _entry_floor:
                     armed_l, low_ref, low_ref_i = False, None, None                    # 跌出带下沿 → 本轮作废，等重新进带
-            elif not dead_l and _entry_floor <= l[i] <= _entry_ceiling:
-                armed_l, low_ref, low_ref_i = True, float(l[i]), i                     # 首次/新关键点后回到带内，开始计
+            elif not dead_l and (not phase or col_at[i] == "NRe") and _entry_floor <= l[i] <= _entry_ceiling:
+                armed_l, low_ref, low_ref_i = True, float(l[i]), i                     # 首次/新关键点后进入自然回调栏、回到带内，开始计
+                pb_band_col = col_at[i]
 
         # 回踩买点的“新鲜度”：必须先进带，且回升发生在进带之后（low_ref_i < i），
         # 并从这波带内低点涨满一个突破幅度、站回关键点。达标当天即消费这轮 armed，
@@ -194,7 +214,7 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
                         low_ref_i is not None and low_ref_i < i and _rise and _close_ok)
 
         if trace is not None:
-            trace.append(dict(date=dates[i], close=round(float(c[i]), 2),
+            trace.append(dict(date=dates[i], close=round(float(c[i]), 2), col=col_at[i],
                               key_h=key_h, key_l=key_l, trend=trend, pos=pos,
                               armed_h=armed_h, high_ref=high_ref,
                               armed_l=armed_l, low_ref=low_ref,
@@ -243,7 +263,7 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
                 if not notes or notes[-1].get("ci") != key_h_i:
                     notes.append(dict(i=_rhi, ci=key_h_i, k="rej", date=dates[_rhi],
                                       key=round(float(key_h), 2), key_date=dates[key_h_i],
-                                      p=round(float(_rh), 2)))
+                                      p=round(float(_rh), 2), band_col=rej_band_col))
                 continue
             continue
 

@@ -14,7 +14,7 @@ PTS = True
 PARAMS = {"AI": (400.0, 200.0), "BIO": (200.0, 100.0),
           "NE": (200.0, 100.0), "ROBOT": (200.0, 100.0)}
 NAT, BUFF, CONFIRM, PAD, BAND = 400.0, 200.0, 200.0, 200.0, 200.0
-CFG = dict(engine_long.CFG, near=BAND, rebound=BAND, pb_near=BAND/2)
+CFG = dict(engine_long.CFG, near=BAND, rebound=BAND, pb_near=BAND)
 ASSETS = [
     ("AI", "人工智能", "点", "930713 · 中证人工智能主题指数", "#d92e3e"),
     ("BIO", "生物科技", "点", "930743.CSI · 中证生物科技主题指数", "#12924e"),
@@ -206,7 +206,7 @@ def build(sym):
         pend=_pend,
     )
     shadow = []
-    sg, tr, keys, _ = engine_long.run(df, **dict(CFG, near=band, rebound=band, pb_near=band/2), shadow=shadow,
+    sg, tr, keys, _ = engine_long.run(df, **dict(CFG, near=band, rebound=band, pb_near=band), shadow=shadow,
                                        nat=nat, confirm=confirm, pad=pad, buff=buff, pts=PTS)
     d["sig"] = [dict(i=x["i"], k="B", p=x["price"], key=x["key"], t=x["kind"],
                      kd=x["key_date"][5:].replace("-", "/"), stop=round(_dn(x["key"], band, PTS), 2)) for x in sg]
@@ -725,7 +725,7 @@ def param_cmp(sym):
     df = load(sym, start=START, raw=RAW)
     for nat, cf in TRIPLE[sym]:
         label = f"{nat:g} 点 / {cf:g} 点"
-        cfg = dict(engine_long.CFG, near=cf, rebound=cf, pb_near=cf/2)
+        cfg = dict(engine_long.CFG, near=cf, rebound=cf, pb_near=cf)
         sg, tr, k, _ = engine_long.run(df, **cfg, nat=nat, confirm=cf, pad=cf, buff=cf, pts=PTS)
         st = engine_long.stats(tr)
         op = next((t for t in tr if t.get("open")), None)

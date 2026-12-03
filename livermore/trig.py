@@ -25,11 +25,11 @@ def trig_text(d, band, pts=False, unit="点"):
     sup, res, c = d["sup"], d["res"], d["close"]
     b = float(band) if pts else int(round(band * 100))
     span = f"{b:,.0f} {unit}" if pts else f"{b}%"
-    # 回踩进带带宽 = 突破的一半；回升/突破/止损仍用一个突破 band
-    in_band = band / 2 if pts else band * 0.5
+    # 进带带宽 = 一个突破 band（买点需自然回调进带、卖点需自然回升进带）；回升/突破/止损同用一个突破
+    in_band = band
     lo, hi = _dn(sup, in_band, pts), _up(sup, in_band, pts)
     stop_l = _dn(sup, band, pts)
-    # 卖点进带带宽同样取突破的一半，与买点带宽一致；突破/回落仍用一个突破 band
+    # 卖点进带带宽同样取一个突破，与买点带宽一致
     rlo, rhi = _dn(res, in_band, pts), _up(res, in_band, pts)
     nb = _up(res, band, pts)
     p = d.get("pend")
@@ -46,14 +46,14 @@ def trig_text(d, band, pts=False, unit="点"):
     trig_l = max(sup, _up(low_ref, band, pts))
     if low_ref < sup:
         if _up(low_ref, band, pts) > sup:
-            buy = (f"回到 {_n(sup)} 上下半个突破[{_n(lo)}~{_n(hi)}]带内，这波最低 {_n(low_ref)}、"
+            buy = (f"在自然回调中回到 {_n(sup)} 上下一个突破[{_n(lo)}~{_n(hi)}]带内，这波最低 {_n(low_ref)}、"
                    f"较它回升一个突破（{_n(trig_l)}）即买——{pos}，等盘中摸到 {_n(trig_l)} 才算数。")
         else:
-            buy = (f"回到 {_n(sup)} 上下半个突破[{_n(lo)}~{_n(hi)}]带内，这波最低 {_n(low_ref)}；"
+            buy = (f"在自然回调中回到 {_n(sup)} 上下一个突破[{_n(lo)}~{_n(hi)}]带内，这波最低 {_n(low_ref)}；"
                    f"触发价取「最低＋一个突破」与「关键点」里更高的那个，所以得先站回 {_n(sup)}"
                    f"（从这波最低起算要回升 {_n(sup - low_ref)}）才买——{pos}。")
     else:
-        buy = (f"回到 {_n(sup)} 上下半个突破[{_n(lo)}~{_n(hi)}]带内、"
+        buy = (f"在自然回调中回到 {_n(sup)} 上下一个突破[{_n(lo)}~{_n(hi)}]带内、"
                f"较这波低点回升一个突破（{_n(trig_l)}）即买——{pos}，需收盘站稳 {_n(trig_l)} 才算数。")
 
     if pts:
@@ -67,7 +67,7 @@ def trig_text(d, band, pts=False, unit="点"):
         f"<b>最佳买点（回踩支撑）</b>：{buy}",
         f"<b>次佳买点（向上突破）</b>：盘中站上 {_n(nb)}（{nb_txt}）"
         + ("，现价已在其上，这一档已经用过。" if c > nb else "。"),
-        f"<b>最佳卖点（突破受阻）</b>：持仓中价格再到 {_n(res)} 上下半个突破[{_n(rlo)}~{_n(rhi)}]受阻、"
+        f"<b>最佳卖点（突破受阻）</b>：持仓中价格在自然回升中再到 {_n(res)} 上下一个突破[{_n(rlo)}~{_n(rhi)}]受阻、"
         f"自这波最高点回落一个突破、收盘站稳触发价即卖（不再要求在下跌趋势中）；盘中站上 {_n(nb)} 就算突破、继续持有，这条受阻卖点不再适用。",
         f"<b>次佳卖点（向下突破）</b>：盘中跌破 {_n(stop_l)}（{lo_txt}）即止损。",
     ]
