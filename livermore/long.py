@@ -141,6 +141,9 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
         # 冲出上沿=突破成功（作废，仍用一个突破 cf），跌出下沿=本轮作废，等重新进带。
         _res_floor = _dn(key_h, pn, pts) if key_h is not None else None
         _res_ceil = _up(key_h, pn, pts) if key_h is not None else None
+        # 跳空跌出下沿当天若已回落满一个突破，先固化受阻卖点信号再作废本轮，
+        # 避免"作废优先"吞掉当天本已达标的最佳卖点（如原油 2026/11/02）。
+        rej_sig = None
         if key_h is not None:
             if armed_h:
                 if (high_ref is None or h[i] > high_ref) and _res_floor <= h[i] <= _res_ceil:
@@ -148,6 +151,9 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
                 if upv > _up(key_h, cf, pts):
                     armed_h, high_ref, high_ref_i, dead_h = False, None, None, True   # 站上 → 突破成功
                 elif h[i] < _res_floor:
+                    if high_ref is not None and high_ref_i is not None and high_ref_i < i \
+                            and dnv <= _dn(high_ref, rb, pts):
+                        rej_sig = dict(key=key_h, key_i=key_h_i, p=float(high_ref), pi=high_ref_i)
                     armed_h, high_ref, high_ref_i = False, None, None                  # 跌出带下沿 → 本轮作废，等重新进带
             elif not dead_h and _res_floor <= h[i] <= _res_ceil:
                 armed_h, high_ref, high_ref_i = True, float(h[i]), i                   # 首次/新关键点后回到带内，开始计
@@ -228,13 +234,16 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
                           max(_dn(pb_sig["key"], pd_, pts), px * (1 - STOP_MAX)))
                 continue
 
-            # C. 到点受阻（危险信号）：到过上方关键点带，其后回落一个幅度
-            if key_h and trend != "up" and armed_h and high_ref and dnv <= _dn(high_ref, rb, pts) \
-                    and (not iv or (high_ref_i is not None and high_ref_i < i)):
+            # C. 到点受阻（危险信号）：到过上方关键点带，其后回落一个幅度。
+            #    当日跌出下沿但已达标固化在 rej_sig 的，同样算受阻。
+            _rh = high_ref if (armed_h and high_ref) else (rej_sig["p"] if rej_sig else None)
+            _rhi = high_ref_i if (armed_h and high_ref) else (rej_sig["pi"] if rej_sig else None)
+            if key_h and trend != "up" and _rh and dnv <= _dn(_rh, rb, pts) \
+                    and (not iv or (_rhi is not None and _rhi < i)):
                 if not notes or notes[-1].get("ci") != key_h_i:
-                    notes.append(dict(i=high_ref_i, ci=key_h_i, k="rej", date=dates[high_ref_i],
+                    notes.append(dict(i=_rhi, ci=key_h_i, k="rej", date=dates[_rhi],
                                       key=round(float(key_h), 2), key_date=dates[key_h_i],
-                                      p=round(float(high_ref), 2)))
+                                      p=round(float(_rh), 2)))
                 continue
             continue
 
@@ -258,9 +267,11 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
                                    entry_date=entry["date"], held=i - entry["i"]))
         hit = (not stop_off) and l[i] <= stop
         broke = key_l is not None and dnv < _dn(key_l, cf, pts)
-        rej = bool(rej_exit and key_h is not None and armed_h and high_ref
-                   and dnv <= _dn(high_ref, rb, pts)
-                   and (not iv or (high_ref_i is not None and high_ref_i < i)))
+        _rej_p = high_ref if (armed_h and high_ref) else (rej_sig["p"] if rej_sig else None)
+        _rej_pi = high_ref_i if (armed_h and high_ref) else (rej_sig["pi"] if rej_sig else None)
+        rej = bool(rej_exit and key_h is not None and _rej_p
+                   and dnv <= _dn(_rej_p, rb, pts)
+                   and (not iv or (_rej_pi is not None and _rej_pi < i)))
 
         trail = False
         if trail_exit and entry is not None:
@@ -275,7 +286,7 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
                 fill = sell_fill(_dn(key_l, cf, pts), i) if iv else float(c[i])
                 reason, xkey, xkey_i = "跌破关键点转空", key_l, key_l_i
             elif rej:
-                fill = sell_fill(_dn(high_ref, rb, pts), i) if iv else float(c[i])
+                fill = sell_fill(_dn(_rej_p, rb, pts), i) if iv else float(c[i])
                 reason, xkey, xkey_i = "到点受阻离场", key_h, key_h_i
             else:
                 fill, reason, xkey, xkey_i = float(c[i]), "最高点回撤 3% 离场", key_h, key_h_i
