@@ -29,7 +29,8 @@ def trig_text(d, band, pts=False, unit="点"):
     in_band = band / 2 if pts else band * 0.5
     lo, hi = _dn(sup, in_band, pts), _up(sup, in_band, pts)
     stop_l = _dn(sup, band, pts)
-    rlo, rhi = _dn(res, band, pts), _up(res, band, pts)
+    # 卖点进带带宽同样取突破的一半，与买点带宽一致；突破/回落仍用一个突破 band
+    rlo, rhi = _dn(res, in_band, pts), _up(res, in_band, pts)
     nb = _up(res, band, pts)
     p = d.get("pend")
 
@@ -66,8 +67,8 @@ def trig_text(d, band, pts=False, unit="点"):
         f"<b>最佳买点（回踩支撑）</b>：{buy}",
         f"<b>次佳买点（向上突破）</b>：盘中站上 {_n(nb)}（{nb_txt}）"
         + ("，现价已在其上，这一档已经用过。" if c > nb else "。"),
-        f"<b>最佳卖点（突破受阻）</b>：持仓中价格再到 {_n(res)} 上下一个突破（{_n(rlo)}~{_n(rhi)}）受阻、"
-        f"盘中自这波最高点回落一个突破即卖；盘中站上 {_n(rhi)} 就算突破、继续持有，这条受阻卖点不再适用。",
+        f"<b>最佳卖点（突破受阻）</b>：持仓中价格再到 {_n(res)} 上下半个突破（{_n(rlo)}~{_n(rhi)}）受阻、"
+        f"盘中自这波最高点回落一个突破即卖；盘中站上 {_n(nb)} 就算突破、继续持有，这条受阻卖点不再适用。",
         f"<b>次佳卖点（向下突破）</b>：盘中跌破 {_n(stop_l)}（{lo_txt}）即止损。",
     ]
 
