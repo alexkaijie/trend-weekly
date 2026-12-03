@@ -7,6 +7,7 @@ import json
 import os
 import sys
 
+import livek
 from fetch_stk import kline, factors, adjust, DATA, AS_OF
 
 JOBS = [
@@ -22,6 +23,11 @@ def main():
         try:
             raw = kline(code)
             raw.sort(key=lambda x: x["date"])
+            # 当日补全：历史日 K 还没出今天那根时，用新浪实时接口补一根（不复权，与 raw 同口径）
+            try:
+                raw, _ = livek.merge(raw, livek.sina_a(code))
+            except Exception:
+                pass
             if AS_OF:
                 raw = [r for r in raw if r["date"] <= AS_OF]
             raw_out = [dict(date=r["date"], open=r["open"], high=r["high"],
