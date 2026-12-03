@@ -152,7 +152,7 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
                     armed_h, high_ref, high_ref_i, dead_h = False, None, None, True   # 站上 → 突破成功
                 elif h[i] < _res_floor:
                     if high_ref is not None and high_ref_i is not None and high_ref_i < i \
-                            and dnv <= _dn(high_ref, rb, pts):
+                            and dnv <= _dn(high_ref, rb, pts) and c[i] <= _dn(high_ref, rb, pts):
                         rej_sig = dict(key=key_h, key_i=key_h_i, p=float(high_ref), pi=high_ref_i)
                     armed_h, high_ref, high_ref_i = False, None, None                  # 跌出带下沿 → 本轮作废，等重新进带
             elif not dead_h and _res_floor <= h[i] <= _res_ceil:
@@ -238,7 +238,7 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
             #    当日跌出下沿但已达标固化在 rej_sig 的，同样算受阻。
             _rh = high_ref if (armed_h and high_ref) else (rej_sig["p"] if rej_sig else None)
             _rhi = high_ref_i if (armed_h and high_ref) else (rej_sig["pi"] if rej_sig else None)
-            if key_h and trend != "up" and _rh and dnv <= _dn(_rh, rb, pts) \
+            if key_h and _rh and dnv <= _dn(_rh, rb, pts) and c[i] <= _dn(_rh, rb, pts) \
                     and (not iv or (_rhi is not None and _rhi < i)):
                 if not notes or notes[-1].get("ci") != key_h_i:
                     notes.append(dict(i=_rhi, ci=key_h_i, k="rej", date=dates[_rhi],
@@ -270,7 +270,7 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
         _rej_p = high_ref if (armed_h and high_ref) else (rej_sig["p"] if rej_sig else None)
         _rej_pi = high_ref_i if (armed_h and high_ref) else (rej_sig["pi"] if rej_sig else None)
         rej = bool(rej_exit and key_h is not None and _rej_p
-                   and dnv <= _dn(_rej_p, rb, pts)
+                   and dnv <= _dn(_rej_p, rb, pts) and c[i] <= _dn(_rej_p, rb, pts)
                    and (not iv or (_rej_pi is not None and _rej_pi < i)))
 
         trail = False
