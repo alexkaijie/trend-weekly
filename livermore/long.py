@@ -135,12 +135,12 @@ def run(df, rej_exit=False, trail_exit=False, near=None, rebound=None, pb_near=N
 
         # 3) 到点状态（信号）：摸到关键点带就算“到达”，此后一直跟踪这波极点，
         #    直到反向走满一个幅度才确认——intra 看盘中，否则看收盘
-        # 最佳卖点的进带判定与买点同样按对称带处理：带 = 关键点上下各带宽（此处带宽 = 一个突破）。
-        # 高点落在 [关键点-带, 关键点+带] 内即算进带，擦上下沿都算——
+        # 最佳卖点的进带判定与买点同样按对称带处理：带宽与买点同值（pn = 突破的一半）。
+        # 高点落在 [关键点-带宽, 关键点+带宽] 内即算进带，擦上下沿都算——
         # 低于关键点（下沿到关键点）和高于关键点（关键点到上沿）两段都算进带；
-        # 冲出上沿=突破成功（作废），跌出下沿=本轮作废，等重新进带。
-        _res_floor = _dn(key_h, nr, pts) if key_h is not None else None
-        _res_ceil = _up(key_h, nr, pts) if key_h is not None else None
+        # 冲出上沿=突破成功（作废，仍用一个突破 cf），跌出下沿=本轮作废，等重新进带。
+        _res_floor = _dn(key_h, pn, pts) if key_h is not None else None
+        _res_ceil = _up(key_h, pn, pts) if key_h is not None else None
         if key_h is not None:
             if armed_h:
                 if (high_ref is None or h[i] > high_ref) and _res_floor <= h[i] <= _res_ceil:
