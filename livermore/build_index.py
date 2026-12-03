@@ -114,16 +114,32 @@ def main():
         asof = (mnw.group(1).strip() if mnw else '') or (mrange.group(1)[5:] if mrange else '')
         asofs[key] = asof
 
+        # 按品种代码提取各自的数据截止日（JS DATA 里每个品种 dates 数组末项）。
+        # 同一 pane 内各市场收盘时点不同（如标普500 比上证晚一天），
+        # 因此「数据至」必须跟随品种自身，不能整组套用同一个日期。
+        per_asof = {}
+        for _mm in re.finditer(r'"([A-Z0-9]+)":\s*\{"sym":\s*"[^"]+",\s*"dates":\s*\[(.*?)\]', s, re.S):
+            _ds = re.findall(r'"(\d{4}-\d{2}-\d{2})"', _mm.group(2))
+            if _ds:
+                per_asof[_mm.group(1)] = _ds[-1][5:]
+
         # 删除一级/二级导航之间的认知头部：<h1> + 标语 + meta 说明行
         body = re.sub(
             r'\s*<h1>.*?</h1>\s*<p class="tagline">.*?</p>\s*<div class="meta">.*?</div>',
             '\n', body, count=1, flags=re.S)
 
-        # 数据更新时间下沉：在每张卡片名称行后注入"数据至 MM-DD"
-        if asof:
-            asof_tag = '<span class="asof">数据至 <b>%s</b></span>' % asof
-            body = re.sub(r'(<div class="cname">[^<]*(?:<span class="unit">[^<]*</span>)?</div>)',
-                          r'\1' + asof_tag, body)
+        # 数据更新时间下沉：每张卡片按自身品种(data-t)的数据截止日注入"数据至 MM-DD"
+        card_pat = re.compile(
+            r'(<div class="card[^>]*data-t="([A-Z0-9]+)"[^>]*>.*?<div class="cname">[^<]*(?:<span class="unit">[^<]*</span>)?</div>)',
+            re.S)
+        def _inject_asof(m):
+            code = m.group(2)
+            d = per_asof.get(code) or asof
+            if not d:
+                return m.group(1)
+            return m.group(1) + '<span class="asof">数据至 <b>%s</b></span>' % d
+        if per_asof or asof:
+            body = card_pat.sub(_inject_asof, body)
         panes.append((key, name, desc, conv_events(body)))
 
         k2 = s.rfind("<script>")

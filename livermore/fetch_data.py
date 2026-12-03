@@ -11,8 +11,12 @@ import os
 import re
 import subprocess
 import sys
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import livek
+
+ET = ZoneInfo("America/New_York")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
@@ -54,7 +58,12 @@ def tencent(code, n=900):
 
 
 def sina_global(sym):
-    """新浪全球期货日线，返回 jsonp 包裹的数组"""
+    """新浪全球期货日线，返回 jsonp 包裹的数组。
+    商品 24 小时电子盘，接口在美东交易日尚未收盘时就会给出当日那根「盘中价」，
+    其值随行情不停变动，不能当作「截至最新收盘」的定稿 K 线。
+    这里按美东时间判定：若最新一根的日期对应交易日还没到 16:00（收盘/结算时刻），
+    则剔除该盘中根，回退到上一根完整收盘日。这样任何时段抓取都不会写入未收盘价。
+    """
     url = ("https://stock2.finance.sina.com.cn/futures/api/jsonp.php/"
            f"var%20_{sym}=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol={sym}")
     txt = curl(url, "https://finance.sina.com.cn/")
@@ -69,6 +78,16 @@ def sina_global(sym):
                         close=x["close"], volume=x.get("volume", "0"),
                         position=x.get("position", "0"), s=x.get("s", "0.000"),
                         settlement=x.get("settlement", "0")))
+    # 未收盘剔除：最新一根日期若为美东「今天」且尚未到 16:00，视为盘中价剔除
+    if out:
+        last_d = out[-1]["date"]
+        try:
+            y, mo, d = (int(v) for v in last_d.split("-"))
+            close_moment = datetime(y, mo, d, 16, 0, tzinfo=ET)
+            if datetime.now(ET) < close_moment:
+                out = out[:-1]
+        except Exception:
+            pass
     return out
 
 
