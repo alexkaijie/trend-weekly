@@ -28,25 +28,23 @@ def split_cmp(html, syms, title="收益对比",
     blocks = ['<div class="cmp">' + p for p in head.split('<div class="cmp">')[1:]]
     assert len(blocks) == len(syms), (len(blocks), len(syms))
 
-    pos = [m.start() for m in re.finditer(r'<p><b>[%s]' % CIRC, tail)]
-    assert len(pos) >= len(syms), (len(pos), len(syms))
-    paras = [tail[pos[i]:pos[i + 1]] for i in range(len(syms) - 1)]
-    last = tail[pos[-1]:]
-    j = last.index('</div>')
-    paras.append(last[:j])
-    foot = last[j:]                       # </div> + 口径 note
+    # 点评段落已移除：按「口径 note」拆分出页面级收尾，品种块不再带点评。
+    pos = [m.start() for m in re.finditer(r'<p class="note">口径', tail)]
+    if pos:
+        foot = tail[pos[0]:]                       # 口径 note
+        lead_tail = tail[:pos[0]].strip()          # cmplead（合计说明）
+    else:
+        foot = ''
+        lead_tail = tail.strip()
 
     per = []
     for i, s in enumerate(syms):
-        para = re.sub(r'<b>[%s]\s*' % CIRC, '<b>', paras[i].strip(), count=1)
-        note = '<div class="cmpnote">\n      ' + para + '\n    </div>'
         per.append(
             f'<div class="sigblock">\n'
             f'      <div class="sighead"><h3>{title}</h3>'
             f'<span class="posbadge">{badge}</span></div>\n'
             f'      {blocks[i]}\n'
-            f'      {note}\n'
             f'    </div>')
 
-    page = (tail[:pos[0]].strip() + '\n    ' + foot.strip())
+    page = (lead_tail + ('\n    ' + foot.strip() if foot else ''))
     return per, page
