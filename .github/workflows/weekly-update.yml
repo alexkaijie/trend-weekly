@@ -1,16 +1,6 @@
 name: 行情报告 · 每日收盘后更新
 
 on:
-  # GitHub 自带定时作为兜底（不可靠但无害：脚本会判断"数据无变化不提交"）
-  schedule:
-    - cron: "6 7 * * 1-5"
-    - cron: "21 7 * * 1-5"
-    - cron: "41 7 * * 1-5"
-    - cron: "16 8 * * 1-5"
-    - cron: "31 8 * * 1-5"
-    - cron: "23 13 * * 1-5"
-    - cron: "16 21 * * 1-5"
-    - cron: "41 21 * * 1-5"
   # 外部定时（cron-job.org）通过 API 触发，用 section 指定抓取范围
   workflow_dispatch:
     inputs:
@@ -60,18 +50,12 @@ jobs:
           OUT_DIR: ${{ runner.temp }}/build
           OUT_HTML: ${{ github.workspace }}/dist/index.html
         run: |
-          # 外部定时传入 section 时优先采用；否则按 cron 时间判断抓取范围
+          # 外部定时传入 section 指定抓取范围，未指定时抓取全部
           IN_SEC="${{ github.event.inputs.section }}"
           if [ -n "$IN_SEC" ] && [ "$IN_SEC" != "all" ]; then
             export SECTIONS="$IN_SEC"
           else
-            case "${{ github.event.schedule }}" in
-              "6 7 "*|"21 7 "*|"41 7 "*)   export SECTIONS=cn ;;
-              "16 8 "*|"31 8 "*)           export SECTIONS=hk ;;
-              "23 13 "*)                   export SECTIONS=sector ;;
-              "16 21 "*|"41 21 "*)         export SECTIONS=us ;;
-              *)                           export SECTIONS=all ;;
-            esac
+            export SECTIONS=all
           fi
           echo "本次抓取范围：$SECTIONS"
           mkdir -p dist
