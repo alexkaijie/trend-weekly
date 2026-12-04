@@ -172,7 +172,7 @@ def main():
     # 以多数派样式为基准，商品页的差异用作用域覆盖
     base = styles[0][1]
     extra = """
-  #pane-goods .cmprow{grid-template-columns:186px 1fr}
+  @media(min-width:961px){ #pane-goods .cmprow{grid-template-columns:186px 1fr} }
   @media(max-width:640px){ #pane-goods h1{font-size:22px;letter-spacing:-.3px} }
 """
     nav_css = """
