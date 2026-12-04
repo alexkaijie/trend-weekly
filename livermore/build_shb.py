@@ -340,7 +340,7 @@ def card(sym, name, unit):
     t = TEXT.get(sym)
     up = d["d1"] >= 0
     cls = "up" if up else "dn"
-    hold = "<i>·在场 1</i>" if d.get("pos") == 1 else ""
+    hold = "<i>·持仓 <b class=\"holdn\">1 笔</b></i>" if d.get("pos") == 1 else ""
     _op = next((t for t in d["trades"] if t.get("open")), None)
     totv = round(d["stat"]["tot"] + (_op["ret_pct"] if _op else 0.0), 1)
     cnt = len(d["trades"])
@@ -609,7 +609,6 @@ def sig_block(sym):
       <div class="sigblock">
         <div class="sighead"><h3>交易记录</h3>
           <span class="posbadge{' on' if pos == 1 else ''}">{postxt}</span>
-          <span class="sighint">记录阈值 <b>{d["nat"]:g} / {d["band"]:g}</b> 元（摆动 / 突破）</span>
         </div>
         {posline}
         <div class="sigstat">
@@ -625,7 +624,6 @@ def sig_block(sym):
             <th>离场时间</th><th>离场价</th><th>离场关键点</th><th>离场规则</th><th>盈亏</th></tr></thead>
           <tbody>{"".join(rows)}</tbody>
         </table></div>
-        {('<p class="note">持有中一行：离场价一栏显示最新收盘价（标「现」），盈亏为该价对入场价的浮动盈亏（标「浮」，未实现），不计入上方「已平仓 / 胜率 / 盈亏比 / 累计」。</p>' if any(x.get("open") for x in d["trades"]) else "")}
       </div>'''
 
 
@@ -638,32 +636,23 @@ def panel(sym, name, unit, src, accent, first=False, cmp=""):
     unote = "" if unit == "点" else f"单位：{unit}　"
     return f'''
     <div class="panel" id="p-{sym}"{' style="display:block"' if first else ""}>
-      <h2 class="panel-h">行情趋势</h2>
+      <div class="chartmod">
       <div class="chart" id="chart-{sym}"></div>
       <div class="legendrow">
-        <span class="kitem"><i class="sw" style="background:{accent}"></i>日K</span>
         <span><i class="kdot" style="background:#d92e3e"></i>上方关键点（高点）</span>
         <span><i class="kdot" style="background:#12924e"></i>下方关键点（低点）</span>
-        <span><i class="sw" style="background:#93a1ba"></i>栏位极值轨迹</span>
         <span><i class="kdot" style="background:#93a1ba;width:6px;height:6px;opacity:.85"></i>仅记录（未定为关键点）</span>
-        <span><i class="kdot" style="background:#ffffff;border:1.4px solid #8a93a6"></i>最新一段（已记录、未定关键点）</span>
-        <div class="ch-acts">
-          <button class="ghost on kbtn" onclick="toggleK(this)" title="隐藏 K 线与四类买卖点，只留栏位极值轨迹">只看轨迹</button>
-        </div>
+        <span><i class="kdot" style="background:#ffffff;border:1.4px solid #8a93a6"></i>已记录（未定关键点）</span>
         <span class="lgbreak"></span>
         <span class="sitem"><svg class="tri" width="13" height="11" viewBox="0 0 13 11"><path d="M6.5 1.6 L11.6 9.4 H1.4 Z" fill="#c8172a"/></svg>最佳买点（回踩支撑）</span>
         <span class="sitem"><svg class="tri" width="13" height="11" viewBox="0 0 13 11"><path d="M6.5 1.6 L11.6 9.4 H1.4 Z" fill="none" stroke="#c8172a" stroke-width="1.7"/></svg>次佳买点（向上突破）</span>
         <span class="sitem"><svg class="tri" width="13" height="11" viewBox="0 0 13 11"><path d="M6.5 9.4 L11.6 1.6 H1.4 Z" fill="#12924e"/></svg>最佳卖点（突破受阻）</span>
         <span class="sitem"><svg class="tri" width="13" height="11" viewBox="0 0 13 11"><path d="M6.5 9.4 L11.6 1.6 H1.4 Z" fill="none" stroke="#12924e" stroke-width="1.7"/></svg>次佳卖点（向下突破）</span>
-      </div>
-
-      <div class="inspect" id="ins-{sym}" style="margin-top:14px"><span class="on">最新一笔 {d["last"]["date"][2:].replace("-", "/")}</span>　记录：<b>{d["last"]["label"]}</b>　{d["last"]["price"]:,.2f}　<span style="color:#8a93a6">（{"高点" if d["last"]["kind"] == "H" else "低点"}）· 点击图中任一标记查看对应记录</span></div>
-
-      <div class="split">
-        <div class="rec">
-          <h3>行情记录 · 区间内 {len(d["recs"])} 笔</h3>
-          {record_table(sym)}
+        <span class="lgbreak"></span>
+        <div class="ch-acts">
+          <button class="ghost on kbtn" onclick="toggleK(this)" title="隐藏 K 线与四类买卖点，只留栏位极值轨迹">只看轨迹</button>
         </div>
+      </div>
       </div>
 
       {sig_block(sym)}

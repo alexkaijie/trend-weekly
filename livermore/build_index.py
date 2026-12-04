@@ -23,6 +23,15 @@ FILES = [
     ("hold", "持仓", "持仓行情趋势分析.html", "只持仓"),
 ]
 
+# 合并页每个品类只保留一句数据来源，删去冗长口径说明与免责声明
+FOOTERS = {
+    "shb": "数据来源：新浪财经（上证综指 000001.SH）、腾讯证券（恒生科技指数 HSTECH、标普500指数 SPX）日线行情",
+    "sector": "数据来源：人工智能（930713）、生物科技（930743）、新能源（399808）、机器人（H30590）中证指数官网日线行情",
+    "goods": "数据来源：新浪财经外盘期货日线行情（NYMEX CL、COMEX SI、COMEX GC 连续合约）",
+    "stk": "数据来源：新浪财经（紫金矿业 601899.SH、兴业银锡 000426.SZ、宁德时代 300750.SZ、阳光电源 300274.SZ、中芯国际 688981.SH、寒武纪 688256.SH、宇树科技 688836.SH、恒瑞医药 600276.SH）日线行情",
+    "hold": "数据来源：新浪财经（上海银行 601229.SH、申能股份 600642.SH、中国海油 600938.SH）日线行情",
+}
+
 
 def parse_call(expr):
     m = re.match(r"^(\w+)\((.*)\)$", expr.strip())
@@ -142,6 +151,11 @@ def main():
             return m.group(1) + '<span class="asof">数据至 <b>%s</b></span>' % d
         if per_asof or asof:
             body = card_pat.sub(_inject_asof, body)
+        # 页脚精简：每个品类只留一句数据来源
+        body = re.sub(r"<footer>.*?</footer>",
+                      "<footer>" + FOOTERS.get(key, "") + "</footer>",
+                      body, count=1, flags=re.S)
+
         # 导航数量文案：按本板块实际品种数动态生成，杜绝菜单写死数量
         desc = ("%d %s" % (len(per_asof), desc)) if per_asof else desc
         descs[key] = desc
@@ -200,7 +214,7 @@ def main():
   .subtab .arr.up{color:var(--red)}
   .subtab .arr.dn{color:var(--green)}
   /* 下沉进品种内容的大卡片：作为该品种概览，不再是切换器 */
-  .panel>.card{margin:0 0 18px}
+  .panel>.card{margin:0 0 8px}
   /* 一级/二级导航之间的认知头部已移除：收紧顶部留白、去掉首个 section 残留的 52px 上边距 */
   #pane-stk .wrap, #pane-sector .wrap, #pane-goods .wrap, #pane-shb .wrap, #pane-hold .wrap{padding-top:6px}
   .pane .wrap > section:first-child{margin-top:0}

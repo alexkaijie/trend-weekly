@@ -18,7 +18,7 @@ CIRC = "①②③④⑤⑥"
 
 
 def split_cmp(html, syms, title="收益对比",
-              badge="条形＝净额 · 单笔等权 · 不复利"):
+              badge=""):
     cut = html.index('<p class="cmplead">')
     head, tail = html[:cut], html[cut:]
 
@@ -42,7 +42,8 @@ def split_cmp(html, syms, title="收益对比",
         per.append(
             f'<div class="sigblock">\n'
             f'      <div class="sighead"><h3>{title}</h3>'
-            f'<span class="posbadge">{badge}</span></div>\n'
+            + (f'<span class="posbadge">{badge}</span>' if badge else '')
+            + '</div>'
             f'      {blocks[i]}\n'
             f'    </div>')
 

@@ -34,7 +34,7 @@ TPL_COMM = (
     '  .sub{color:var(--dim);font-size:13px;margin:0 0 22px}\n'
     '  section{margin-top:52px}\n'
     '\n'
-    '  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}\n'
+    '  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:10px}\n'
     '  .cards .card{cursor:pointer;transition:border-color .16s,box-shadow .16s,transform .16s}\n'
     '  .cards .card:hover{border-color:#dcc9a3;transform:translateY(-1px)}\n'
     '  .cards .card.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 12px 26px -18px rgba(166,124,46,.45)}\n'
@@ -54,7 +54,7 @@ TPL_COMM = (
     '  @media(max-width:1000px){.price{font-size:21px}.chg{font-size:11.5px}}\n'
     '  .thr{font-size:11.5px;color:var(--dim);margin-top:5px;letter-spacing:.02em;\n'
     '    font-variant-numeric:tabular-nums}\n'
-    '  .thr b{color:var(--muted);font-weight:700}\n'
+    '  .thr b{color:var(--gold);font-weight:700}\n'
     '  .up{color:var(--red)} .dn{color:var(--green)}\n'
     '  .badge{font-size:11.5px;padding:5px 11px;border-radius:11px;white-space:nowrap;border:1px solid;\n'
     '    display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.35;gap:1px}\n'
@@ -66,7 +66,7 @@ TPL_COMM = (
     '  .stats{display:flex;gap:11px;flex-wrap:wrap;margin:13px 0 0;padding:11px 0 0;\n'
     '    border-top:1px dashed var(--line);font-size:12px;color:var(--dim)}\n'
     '  .stats b{color:var(--txt);font-variant-numeric:tabular-nums}\n'
-    '  .stats i{font-style:normal;color:var(--dim);font-size:10.5px;letter-spacing:-.02em;margin-left:3px}\n'
+    '  .stats i{font-style:normal;color:var(--dim);font-size:10.5px;letter-spacing:-.02em;margin-left:3px}\n  .stats i .holdn{color:var(--gold);font-weight:800}\n'
     '  .pts{margin:12px 0 0;padding-left:17px;font-size:13px;color:#4a5364}\n'
     '  .pts li{margin-bottom:8px}\n'
     '  .pts li::marker{color:var(--gold)}\n'
@@ -144,13 +144,12 @@ TPL_COMM = (
     '  i.mk{font-style:normal} i.mk.buy{color:#c8172a} i.mk.sell{color:#12924e}\n'
     '  @media (max-width:640px){\n'
     '    .legendrow{gap:6px 14px}\n'
-    '    .legendrow .ch-acts{order:9;margin-left:0}\n'
     '  }\n'
     '  .ghost{background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:7px;\n'
     '    padding:4px 12px;font-size:11.5px;cursor:pointer;font-family:inherit}\n'
     '  .ghost:hover{border-color:#c3cbdb;color:#1a2130;background:#fafbfd}\n'
     '  .ghost.on{border-color:#dcc9a2;color:#8a6a1f;background:#fdf9f0}\n'
-    '  .ch-acts{margin-left:auto;display:flex;gap:8px;align-items:center}\n'
+    '  .ch-acts{margin-left:0;display:flex;gap:8px;align-items:center}\n'
     '  .inspect{font-size:12px;color:var(--dim);background:var(--soft);border:1px dashed #dde3ee;\n'
     '    border-radius:8px;padding:8px 12px;margin:0 0 12px}\n'
     '  .inspect b{color:var(--gold)}\n'
@@ -266,7 +265,7 @@ TPL_COMM = (
     '  .posline.on b{color:#8a5f1c}\n'
     '  tr.hold td{background:#fdfbf4}\n'
     '  tr.hold td:first-child{box-shadow:inset 2px 0 0 0 #a67c2e}\n'
-    '  .sighint{flex:0 1 auto;margin-left:auto;font-size:10.6px;color:var(--dim);line-height:1.6;padding-right:2px}\n'
+    ''
     '  .sigstat{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;\n'
     '    border:1px solid var(--line);border-radius:10px;padding:12px 15px;margin-bottom:14px}\n'
     '  .sigstat div{display:flex;flex-direction:column;gap:1px}\n'
@@ -334,7 +333,7 @@ TPL_COMM = (
     '    .cbar{grid-template-columns:54px 1fr 56px 64px;gap:7px}\n'
     '    .cmn em{display:inline;margin:0 0 0 6px}\n'
     '    .cmplead{font-size:12.2px;padding:10px 12px}\n'
-    '    .cards{grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}\n'
+    '    .cards{grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:8px}\n'
     '    .card{padding:12px 10px 11px;border-radius:11px}\n'
     '    .card-top{grid-template-columns:1fr;gap:6px}\n'
     '    .card .badge{align-self:flex-start;white-space:normal;font-size:clamp(9px,2.6vw,11px);padding:3px 7px;line-height:1.4}\n'
@@ -356,7 +355,7 @@ TPL_COMM = (
     '    .keybar{grid-template-columns:1fr;gap:11px;padding:13px 14px}\n'
     '    .keybar .kb::before{top:0;bottom:0}\n'
     '    .sigstat{grid-template-columns:repeat(3,1fr);gap:10px 6px;padding:11px 12px}\n'
-    '    .sighint{flex:1 0 100%;text-align:left;margin:1px 0 0;padding:0;font-size:10.2px}\n'
+    ''
     '    table.sigt{min-width:560px;font-size:11.4px;table-layout:auto}\n'
     '    table.sigt th:nth-child(4),table.sigt td:nth-child(4),\n'
     '    table.sigt th:nth-child(8),table.sigt td:nth-child(8){display:none}\n'
@@ -578,7 +577,7 @@ TPL_COMM = (
     '  return {\n'
     '    animationDuration: 600,\n'
     '    animationDurationUpdate: 0,\n'
-    '    grid: {left: 12, right: 70, top: 44, bottom: compact ? 88 : 72},\n'
+    '    grid: {left: 12, right: compact ? 46 : 70, top: 24, bottom: compact ? 88 : 72},\n'
     '    tooltip: {\n'
     "      trigger: 'axis',\n"
     "      confine: true,\n"
@@ -648,7 +647,7 @@ TPL_COMM = (
     "       zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false, throttle: 50},\n"
     "      // 时间拉条：移动端加高、加大手柄，手指才抓得住\n"
     "      {type: 'slider', start: zStart, end: 100, minValueSpan: 15, throttle: 50, realtime: true,\n"
-    "       height: compact ? 32 : 22, bottom: compact ? 10 : 14, left: 12, right: 70,\n"
+    "       height: compact ? 32 : 22, bottom: compact ? 10 : 14, left: 12, right: compact ? 46 : 70,\n"
     "       brushSelect: false, showDetail: false, progress: true,\n"
     "       borderColor: showK ? '#e4e8f0' : '#f0f3f8', backgroundColor: showK ? '#fafbfd' : '#fcfdff',\n"
     "       fillerColor: 'rgba(47,111,208,.12)',\n"
@@ -756,7 +755,7 @@ TPL_COMM = (
     '  const d = DATA[sym];\n'
     '  c.setOption(option(d));\n'
     "  c.on('click', function (p) {\n"
-    "    const box = document.getElementById('ins-' + sym);\n"
+    "    const box = document.getElementById('ins-' + sym) || {innerHTML: '', style: {}};\n"
     '    const evA = p.event || {};\n'
     '    if (evA.offsetX != null && charts[sym]) {\n'
     '      let bd = 1e9, best = null;\n'
@@ -882,7 +881,7 @@ TPL_COMM = (
     "    if (si >= 0) c.dispatchAction({type: 'showTip', seriesIndex: si, dataIndex: k});\n"
     "    setTimeout(() => c.dispatchAction({type: 'downplay', seriesName: '数值点', dataIndex: k}), 1800);\n"
     '  }, 380);\n'
-    "  const box = document.getElementById('ins-' + sym);\n"
+    "  const box = document.getElementById('ins-' + sym) || {innerHTML: '', style: {}};\n"
     '  box.innerHTML = \'<span class="on">\' + m.d + \'</span>\u3000记录：<b>\' + m.l + \'</b>\u3000\' + fmt(m.p) +\n'
     '    \'\u3000<span style="color:#8a93a6">（\' + (m.k === \'H\' ? \'高点\' : \'低点\') + \'）</span>\';\n'
     "  box.style.borderColor = '#d6bd8a';\n"
@@ -980,7 +979,7 @@ TPL_STOCK = (
     '  .sub{color:var(--dim);font-size:13px;margin:0 0 22px}\n'
     '  section{margin-top:52px}\n'
     '\n'
-    '  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}\n'
+    '  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:10px}\n'
     '  .cards .card{cursor:pointer;transition:border-color .16s,box-shadow .16s,transform .16s}\n'
     '  .cards .card:hover{border-color:#dcc9a3;transform:translateY(-1px)}\n'
     '  .cards .card.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 12px 26px -18px rgba(166,124,46,.45)}\n'
@@ -1000,7 +999,7 @@ TPL_STOCK = (
     '  @media(max-width:1000px){.price{font-size:21px}.chg{font-size:11.5px}}\n'
     '  .thr{font-size:11.5px;color:var(--dim);margin-top:5px;letter-spacing:.02em;\n'
     '    font-variant-numeric:tabular-nums}\n'
-    '  .thr b{color:var(--muted);font-weight:700}\n'
+    '  .thr b{color:var(--gold);font-weight:700}\n'
     '  .up{color:var(--red)} .dn{color:var(--green)}\n'
     '  .badge{font-size:11.5px;padding:5px 11px;border-radius:11px;white-space:nowrap;border:1px solid;\n'
     '    display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.35;gap:1px}\n'
@@ -1012,7 +1011,7 @@ TPL_STOCK = (
     '  .stats{display:flex;gap:11px;flex-wrap:wrap;margin:13px 0 0;padding:11px 0 0;\n'
     '    border-top:1px dashed var(--line);font-size:12px;color:var(--dim)}\n'
     '  .stats b{color:var(--txt);font-variant-numeric:tabular-nums}\n'
-    '  .stats i{font-style:normal;color:var(--dim);font-size:10.5px;letter-spacing:-.02em;margin-left:3px}\n'
+    '  .stats i{font-style:normal;color:var(--dim);font-size:10.5px;letter-spacing:-.02em;margin-left:3px}\n  .stats i .holdn{color:var(--gold);font-weight:800}\n'
     '  .pts{margin:12px 0 0;padding-left:17px;font-size:13px;color:#4a5364}\n'
     '  .pts li{margin-bottom:8px}\n'
     '  .pts li::marker{color:var(--gold)}\n'
@@ -1090,13 +1089,12 @@ TPL_STOCK = (
     '  i.mk{font-style:normal} i.mk.buy{color:#c8172a} i.mk.sell{color:#12924e}\n'
     '  @media (max-width:640px){\n'
     '    .legendrow{gap:6px 14px}\n'
-    '    .legendrow .ch-acts{order:9;margin-left:0}\n'
     '  }\n'
     '  .ghost{background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:7px;\n'
     '    padding:4px 12px;font-size:11.5px;cursor:pointer;font-family:inherit}\n'
     '  .ghost:hover{border-color:#c3cbdb;color:#1a2130;background:#fafbfd}\n'
     '  .ghost.on{border-color:#dcc9a2;color:#8a6a1f;background:#fdf9f0}\n'
-    '  .ch-acts{margin-left:auto;display:flex;gap:8px;align-items:center}\n'
+    '  .ch-acts{margin-left:0;display:flex;gap:8px;align-items:center}\n'
     '  .inspect{font-size:12px;color:var(--dim);background:var(--soft);border:1px dashed #dde3ee;\n'
     '    border-radius:8px;padding:8px 12px;margin:0 0 12px}\n'
     '  .inspect b{color:var(--gold)}\n'
@@ -1212,7 +1210,7 @@ TPL_STOCK = (
     '  .posline.on b{color:#8a5f1c}\n'
     '  tr.hold td{background:#fdfbf4}\n'
     '  tr.hold td:first-child{box-shadow:inset 2px 0 0 0 #a67c2e}\n'
-    '  .sighint{flex:0 1 auto;margin-left:auto;font-size:10.6px;color:var(--dim);line-height:1.6;padding-right:2px}\n'
+    ''
     '  .sigstat{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;\n'
     '    border:1px solid var(--line);border-radius:10px;padding:12px 15px;margin-bottom:14px}\n'
     '  .sigstat div{display:flex;flex-direction:column;gap:1px}\n'
@@ -1280,7 +1278,7 @@ TPL_STOCK = (
     '    .cbar{grid-template-columns:54px 1fr 56px 64px;gap:7px}\n'
     '    .cmn em{display:inline;margin:0 0 0 6px}\n'
     '    .cmplead{font-size:12.2px;padding:10px 12px}\n'
-    '    .cards{grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}\n'
+    '    .cards{grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:8px}\n'
     '    .card{padding:12px 10px 11px;border-radius:11px}\n'
     '    .card-top{grid-template-columns:1fr;gap:6px}\n'
     '    .card .badge{align-self:flex-start;white-space:normal;font-size:clamp(9px,2.6vw,11px);padding:3px 7px;line-height:1.4}\n'
@@ -1302,7 +1300,7 @@ TPL_STOCK = (
     '    .keybar{grid-template-columns:1fr;gap:11px;padding:13px 14px}\n'
     '    .keybar .kb::before{top:0;bottom:0}\n'
     '    .sigstat{grid-template-columns:repeat(3,1fr);gap:10px 6px;padding:11px 12px}\n'
-    '    .sighint{flex:1 0 100%;text-align:left;margin:1px 0 0;padding:0;font-size:10.2px}\n'
+    ''
     '    table.sigt{min-width:560px;font-size:11.4px;table-layout:auto}\n'
     '    table.sigt th:nth-child(4),table.sigt td:nth-child(4),\n'
     '    table.sigt th:nth-child(8),table.sigt td:nth-child(8){display:none}\n'
@@ -1524,7 +1522,7 @@ TPL_STOCK = (
     '  return {\n'
     '    animationDuration: 600,\n'
     '    animationDurationUpdate: 0,\n'
-    '    grid: {left: 12, right: 70, top: 44, bottom: compact ? 88 : 72},\n'
+    '    grid: {left: 12, right: compact ? 46 : 70, top: 24, bottom: compact ? 88 : 72},\n'
     '    tooltip: {\n'
     "      trigger: 'axis',\n"
     "      confine: true,\n"
@@ -1594,7 +1592,7 @@ TPL_STOCK = (
     "       zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false, throttle: 50},\n"
     "      // 时间拉条：移动端加高、加大手柄，手指才抓得住\n"
     "      {type: 'slider', start: zStart, end: 100, minValueSpan: 15, throttle: 50, realtime: true,\n"
-    "       height: compact ? 32 : 22, bottom: compact ? 10 : 14, left: 12, right: 70,\n"
+    "       height: compact ? 32 : 22, bottom: compact ? 10 : 14, left: 12, right: compact ? 46 : 70,\n"
     "       brushSelect: false, showDetail: false, progress: true,\n"
     "       borderColor: showK ? '#e4e8f0' : '#f0f3f8', backgroundColor: showK ? '#fafbfd' : '#fcfdff',\n"
     "       fillerColor: 'rgba(47,111,208,.12)',\n"
@@ -1703,7 +1701,7 @@ TPL_STOCK = (
     '  const d = DATA[sym];\n'
     '  c.setOption(option(d));\n'
     "  c.on('click', function (p) {\n"
-    "    const box = document.getElementById('ins-' + sym);\n"
+    "    const box = document.getElementById('ins-' + sym) || {innerHTML: '', style: {}};\n"
     '    const evA = p.event || {};\n'
     '    if (evA.offsetX != null && charts[sym]) {\n'
     '      let bd = 1e9, best = null;\n'
@@ -1829,7 +1827,7 @@ TPL_STOCK = (
     "    if (si >= 0) c.dispatchAction({type: 'showTip', seriesIndex: si, dataIndex: k});\n"
     "    setTimeout(() => c.dispatchAction({type: 'downplay', seriesName: '数值点', dataIndex: k}), 1800);\n"
     '  }, 380);\n'
-    "  const box = document.getElementById('ins-' + sym);\n"
+    "  const box = document.getElementById('ins-' + sym) || {innerHTML: '', style: {}};\n"
     '  box.innerHTML = \'<span class="on">\' + m.d + \'</span>\u3000记录：<b>\' + m.l + \'</b>\u3000\' + fmt(m.p) +\n'
     '    \'\u3000<span style="color:#8a93a6">（\' + (m.k === \'H\' ? \'高点\' : \'低点\') + \'）</span>\';\n'
     "  box.style.borderColor = '#d6bd8a';\n"

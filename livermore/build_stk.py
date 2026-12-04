@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成只做多版利弗莫尔行情记录报告（近一年 · 紫金矿业/兴业银锡/宁德时代/阳光电源/中芯国际/寒武纪/恒瑞医药/宇树科技 · 点数口径）"""
+"""生成只做多版利弗莫尔行情记录报告（近一年 · 紫金矿业/兴业银锡/宁德时代/阳光电源/中芯国际/寒武纪/宇树科技/恒瑞医药 · 点数口径）"""
 import json
 import numpy as np
 from engine import load, zigzag, classify, state, pending, _dn, _up, BUFF, NAT
@@ -21,8 +21,8 @@ ASSETS = [
     ("SUNGROW", "阳光电源", "元", "300274.SZ · 深市创业板", "#e08a1e"),
     ("SMIC", "中芯国际", "元", "688981.SH · 科创板", "#2f6fd0"),
     ("CAMBR", "寒武纪", "元", "688256.SH · 科创板", "#8e44ad"),
-    ("HRY", "恒瑞医药", "元", "600276.SH · 沪市主板", "#00838f"),
     ("UNITREE", "宇树科技", "元", "688836.SH · 科创板", "#5e35b1"),
+    ("HRY", "恒瑞医药", "元", "600276.SH · 沪市主板", "#00838f"),
 ]
 COLS = ["次级回升", "自然回升", "上涨趋势", "下跌趋势", "自然回调", "次级回调"]
 
@@ -371,7 +371,7 @@ def card(sym, name, unit):
     t = TEXT.get(sym)
     up = d["d1"] >= 0
     cls = "up" if up else "dn"
-    hold = "<i>·在场 1</i>" if d.get("pos") == 1 else ""
+    hold = "<i>·持仓 <b class=\"holdn\">1 笔</b></i>" if d.get("pos") == 1 else ""
     _op = next((t for t in d["trades"] if t.get("open")), None)
     totv = round(d["stat"]["tot"] + (_op["ret_pct"] if _op else 0.0), 1)
     cnt = len(d["trades"])
@@ -658,7 +658,6 @@ def sig_block(sym):
       <div class="sigblock">
         <div class="sighead"><h3>交易记录</h3>
           <span class="posbadge{' on' if pos == 1 else ''}">{postxt}</span>
-          <span class="sighint">记录阈值 <b>{d["nat"]:g} / {d["band"]:g}</b> 元（摆动 / 突破）</span>
         </div>
         {posline}
         <div class="sigstat">
@@ -674,7 +673,6 @@ def sig_block(sym):
             <th>离场时间</th><th>离场价</th><th>离场关键点</th><th>离场规则</th><th>盈亏</th></tr></thead>
           <tbody>{"".join(rows)}</tbody>
         </table></div>
-        {('<p class="note">持有中一行：离场价一栏显示最新收盘价（标「现」），盈亏为该价对入场价的浮动盈亏（标「浮」，未实现），不计入上方「已平仓 / 胜率 / 盈亏比 / 累计」。</p>' if any(x.get("open") for x in d["trades"]) else "")}
       </div>'''
 
 
@@ -687,32 +685,23 @@ def panel(sym, name, unit, src, accent, first=False, cmp=""):
     unote = "" if unit == "点" else f"单位：{unit}　"
     return f'''
     <div class="panel" id="p-{sym}"{' style="display:block"' if first else ""}>
-      <h2 class="panel-h">行情趋势</h2>
+      <div class="chartmod">
       <div class="chart" id="chart-{sym}"></div>
       <div class="legendrow">
-        <span class="kitem"><i class="sw" style="background:{accent}"></i>日K</span>
         <span><i class="kdot" style="background:#d92e3e"></i>上方关键点（高点）</span>
         <span><i class="kdot" style="background:#12924e"></i>下方关键点（低点）</span>
-        <span><i class="sw" style="background:#93a1ba"></i>栏位极值轨迹</span>
         <span><i class="kdot" style="background:#93a1ba;width:6px;height:6px;opacity:.85"></i>仅记录（未定为关键点）</span>
-        <span><i class="kdot" style="background:#ffffff;border:1.4px solid #8a93a6"></i>最新一段（已记录、未定关键点）</span>
-        <div class="ch-acts">
-          <button class="ghost on kbtn" onclick="toggleK(this)" title="隐藏 K 线与四类买卖点，只留栏位极值轨迹">只看轨迹</button>
-        </div>
+        <span><i class="kdot" style="background:#ffffff;border:1.4px solid #8a93a6"></i>已记录（未定关键点）</span>
         <span class="lgbreak"></span>
         <span class="sitem"><svg class="tri" width="13" height="11" viewBox="0 0 13 11"><path d="M6.5 1.6 L11.6 9.4 H1.4 Z" fill="#c8172a"/></svg>最佳买点（回踩支撑）</span>
         <span class="sitem"><svg class="tri" width="13" height="11" viewBox="0 0 13 11"><path d="M6.5 1.6 L11.6 9.4 H1.4 Z" fill="none" stroke="#c8172a" stroke-width="1.7"/></svg>次佳买点（向上突破）</span>
         <span class="sitem"><svg class="tri" width="13" height="11" viewBox="0 0 13 11"><path d="M6.5 9.4 L11.6 1.6 H1.4 Z" fill="#12924e"/></svg>最佳卖点（突破受阻）</span>
         <span class="sitem"><svg class="tri" width="13" height="11" viewBox="0 0 13 11"><path d="M6.5 9.4 L11.6 1.6 H1.4 Z" fill="none" stroke="#12924e" stroke-width="1.7"/></svg>次佳卖点（向下突破）</span>
-      </div>
-
-      <div class="inspect" id="ins-{sym}" style="margin-top:14px"><span class="on">最新一笔 {d["last"]["date"][2:].replace("-", "/")}</span>　记录：<b>{d["last"]["label"]}</b>　{d["last"]["price"]:,.2f}　<span style="color:#8a93a6">（{"高点" if d["last"]["kind"] == "H" else "低点"}）· 点击图中任一标记查看对应记录</span></div>
-
-      <div class="split">
-        <div class="rec">
-          <h3>行情记录 · 区间内 {len(d["recs"])} 笔</h3>
-          {record_table(sym)}
+        <span class="lgbreak"></span>
+        <div class="ch-acts">
+          <button class="ghost on kbtn" onclick="toggleK(this)" title="隐藏 K 线与四类买卖点，只留栏位极值轨迹">只看轨迹</button>
         </div>
+      </div>
       </div>
 
       {sig_block(sym)}
@@ -949,7 +938,7 @@ FIX = [
      "三家交易所交易日历不同：上证 249 个交易日、恒科 253 个、标普 258 个，收益对比一节按各自序列独立计算，只在本品种内纵向比各档，不跨市场加总。"
      "指数以点计价，收盘价确认、最高/最低价定位；恒科以港币、标普以美元计价，收益一律按本币涨跌幅计算，"
      "未做汇率折算，也未计入分红。",
-     "数据来源：新浪财经（紫金矿业 601899.SH、兴业银锡 000426.SZ、宁德时代 300750.SZ、阳光电源 300274.SZ、中芯国际 688981.SH、寒武纪 688256.SH、恒瑞医药 600276.SH、宇树科技 688836.SH）日线行情，"
+     "数据来源：新浪财经（紫金矿业 601899.SH、兴业银锡 000426.SZ、宁德时代 300750.SZ、阳光电源 300274.SZ、中芯国际 688981.SH、寒武纪 688256.SH、宇树科技 688836.SH、恒瑞医药 600276.SH）日线行情，"
      "各品种取数区间见页面标注。八只都是 A 股（紫金、银锡、恒瑞沪市主板，宁德、阳光深市创业板，中芯、寒武、宇树科创板），"
      "除宇树科技 2026-08-19 上市外，各约 465 个交易日，同一交易日历。"
      "价格为<b>不复权</b>：即交易所当日实际成交价，与行情软件、券商持仓页看到的完全一致，不做任何复权还原。"
@@ -1002,7 +991,7 @@ for _a, _b in FINAL:
     html = html.replace(_a, _b)
 
 html = html.replace("<title>股市行情趋势分析 | 上证 · 恒生科技 · 标普500 2026-11-08</title>",
-                    "<title>个股行情趋势分析 | 紫金矿业 · 兴业银锡 · 宁德时代 · 阳光电源 · 中芯国际 · 寒武纪 · 恒瑞医药 · 宇树科技</title>")
+                    "<title>个股行情趋势分析 | 紫金矿业 · 兴业银锡 · 宁德时代 · 阳光电源 · 中芯国际 · 寒武纪 · 宇树科技 · 恒瑞医药</title>")
 
 html = html.replace("关键点上的判断被证伪）——<b>5 笔</b>",
     f"关键点上的判断被证伪）——<b>{_ndone - _nrej}</b> 笔")
@@ -1021,7 +1010,7 @@ html = html.replace("2025-11-05 至 2026-11-13（最新交易日 2026-11-13）�
                     f"除宇树 2026-08-19 上市外各约 {len(DATA['ZJKY']['dates'])} 个交易日。")
 html = html.replace("2026-11-13</title>", f"{_LD}</title>")
 html = html.replace(">股市行情趋势分析 | 上证 · 恒生科技 · 标普500",
-                    ">个股行情趋势分析 | 紫金矿业 · 兴业银锡 · 宁德时代 · 阳光电源 · 中芯国际 · 寒武纪 · 恒瑞医药 · 宇树科技")
+                    ">个股行情趋势分析 | 紫金矿业 · 兴业银锡 · 宁德时代 · 阳光电源 · 中芯国际 · 寒武纪 · 宇树科技 · 恒瑞医药")
 
 open(OUT, "w", encoding="utf-8").write(html)
 print("out", OUT)
