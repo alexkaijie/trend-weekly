@@ -32,7 +32,7 @@ case "$SECTIONS" in
   cn)     run_data=1; data_only="SH";           run_stk=1; run_hold=1; run_sector=1 ;;
   hk)     run_data=1; data_only="HSTECH";       run_stk=0; run_hold=0; run_sector=0 ;;
   sector) run_data=0; data_only="";             run_stk=0; run_hold=0; run_sector=1 ;;
-  us)     run_data=1; data_only="SPX,CL,SI";    run_stk=0; run_hold=0; run_sector=0 ;;
+  us)     run_data=1; data_only="SPX,CL,SI,GC"; run_stk=0; run_hold=0; run_sector=0 ;;
   *)      run_data=1; data_only="";             run_stk=1; run_hold=1; run_sector=1 ;;
 esac
 echo "[抓取范围] SECTIONS=$SECTIONS data=$run_data/${data_only:-全部} stk=$run_stk hold=$run_hold sector=$run_sector"

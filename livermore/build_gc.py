@@ -727,7 +727,7 @@ def cmp_block():
                 f'<span class="cmph-p" style="color:{ac}">'
                 f'本页采用 {pn["nat"]:g} 美元 / {pn["band"]:g} 美元</span></div>']
         for r in P:
-            w = max(2.0, min(abs(r["net"]) / 80, 1) * 100)
+            w = max(2.0, min(abs(r["net"]) / 40, 1) * 100)
             tone = " up" if r["net"] >= 0 else " dn"
             op = r["op"]
             opline = (f'在场 {nz(op["ret_pct"])}' if op else "已平仓")
@@ -748,7 +748,7 @@ def cmp_block():
                 f'</div></div>')
         hv = (d["close"] / d["ohlc"][0][1] - 1) * 100
         hd = _mdd([q[1] / d["ohlc"][0][1] for q in d["ohlc"]])
-        hw = max(2.0, min(abs(hv) / 80, 1) * 100)
+        hw = max(2.0, min(abs(hv) / 40, 1) * 100)
         htone = " up" if hv >= 0 else " dn"
         rows.append(
             f'<div class="cmprow" style="border-top:1px dashed #dde4ee"><div class="cmn">买入持有'
