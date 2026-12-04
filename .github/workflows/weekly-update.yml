@@ -4,7 +4,13 @@ on:
   # 本地 push 代码后自动部署仓库现有 dist/index.html（不重新抓数据，避免覆盖手工整理的数据）
   push:
     branches: [main]
-  # 外部定时（cron-job.org）通过 API 触发，用 section 指定抓取范围
+  # GitHub 内置定时（UTC），不依赖任何外部服务
+  # 时段1：A股/港股/板块收盘后 —— UTC 09:30 = 北京 17:30（周一至周五）
+  # 时段2：美股/商品收盘后 —— UTC 22:30 = 北京次日 06:30（周二至周六，对应美股周一至周五收盘）
+  schedule:
+    - cron: '30 9 * * 1-5'
+    - cron: '30 22 * * 2-6'
+  # 外部定时/手动触发（保留兼容），用 section 指定抓取范围
   workflow_dispatch:
     inputs:
       skip_fetch:
@@ -53,14 +59,24 @@ jobs:
           OUT_DIR: ${{ runner.temp }}/build
           OUT_HTML: ${{ github.workspace }}/dist/index.html
         run: |
-          # 外部定时传入 section 指定抓取范围，未指定时抓取全部
+          # 定时触发：按时段区分抓取范围；手动/外部触发：按传入 section
+          EV="${{ github.event_name }}"
+          SCHED="${{ github.event.schedule }}"
           IN_SEC="${{ github.event.inputs.section }}"
-          if [ -n "$IN_SEC" ] && [ "$IN_SEC" != "all" ]; then
+          if [ "$EV" = "schedule" ]; then
+            if [ "$SCHED" = '30 9 * * 1-5' ]; then
+              # A股收盘后：抓 A股+港股+板块+个股+持仓（不抓 24h 商品，避免盘中价）
+              export SECTIONS=cnall
+            else
+              # 美股收盘后：抓 美股+商品
+              export SECTIONS=us
+            fi
+          elif [ -n "$IN_SEC" ] && [ "$IN_SEC" != "all" ]; then
             export SECTIONS="$IN_SEC"
           else
             export SECTIONS=all
           fi
-          echo "本次抓取范围：$SECTIONS"
+          echo "本次抓取范围：$SECTIONS（事件=$EV, schedule=$SCHED）"
           mkdir -p dist
           bash livermore/update.sh
           # 不允许搜索引擎收录
