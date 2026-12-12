@@ -43,8 +43,15 @@ jobs:
         with:
           python-version: "3.11"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: 安装依赖
-        run: pip install --quiet numpy pandas
+        run: |
+          pip install --quiet numpy pandas
+          npm install --silent --prefix "$RUNNER_TEMP/es5deps" @babel/core @babel/preset-env
+          echo "NODE_PATH=$RUNNER_TEMP/es5deps/node_modules" >> $GITHUB_ENV
 
       - name: 抓取行情并生成报告
         if: ${{ github.event_name != 'push' && github.event.inputs.skip_fetch != 'true' }}
@@ -63,6 +70,10 @@ jobs:
           echo "本次抓取范围：$SECTIONS"
           mkdir -p dist
           bash livermore/update.sh
+          # ES5 降级：把内联脚本转成 ES5，兼容旧版 iOS Safari
+          if [ -f dist/index.html ] && command -v node >/dev/null 2>&1; then
+            node livermore/es5ify.js dist/index.html || echo "es5ify skipped/failed"
+          fi
           # 不允许搜索引擎收录
           python3 - <<'PY'
           p = "dist/index.html"
