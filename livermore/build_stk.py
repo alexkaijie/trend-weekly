@@ -371,9 +371,17 @@ def card(sym, name, unit):
     t = TEXT.get(sym)
     up = d["d1"] >= 0
     cls = "up" if up else "dn"
-    hold = "<i>·持仓 <b class=\"holdn\">1 笔</b></i>" if d.get("pos") == 1 else ""
     _op = next((t for t in d["trades"] if t.get("open")), None)
-    totv = round(d["stat"]["tot"] + (_op["ret_pct"] if _op else 0.0), 1)
+    _closed = len([tr for tr in d["trades"] if not tr.get("open")])  # 已平仓笔数
+    _tot = d["stat"]["tot"]  # 已平仓累计收益率
+    _totc = "up" if _tot >= 0 else "dn"
+    # 卡片第三行：平仓段(笔数+已实现收益) 与 持仓段(笔数+浮动收益) 分列
+    if d.get("pos") == 1 and _op:
+        _opc = "up" if _op["ret_pct"] >= 0 else "dn"
+        hold = (f' · 持仓 <b class="holdn">1笔</b> '
+                f'<b class="{_opc}">{sp(_op["ret_pct"])}</b>')
+    else:
+        hold = ""
     cnt = len(d["trades"])
     g = d["gear"]
     soft = "b-soft-up" if g["parent"] == "上涨趋势" else "b-soft-dn"
@@ -395,7 +403,7 @@ def card(sym, name, unit):
       <div class="stats">
         <span>距区间高点 <b>{sp(d["from_hi"])}</b></span>
         <span>年内 <b class="{cls}">{d["ytd"]:+.1f}%</b></span>
-        <span style="flex-basis:100%">做多 <b>{cnt} 笔</b>{hold} <b class="{"up" if totv >= 0 else "dn"}">{sp(totv)}</b></span>
+        <span style="flex-basis:100%">平仓 <b>{_closed} 笔</b> <b class="{_totc}">{sp(_tot)}</b>{hold}</span>
       </div>
     </div>'''
 
