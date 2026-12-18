@@ -652,7 +652,7 @@ def sig_block(sym):
           <div><em>盈亏比</em><b>{ratio}</b></div>
           <div><em>累计</em><b class="{tot_cls}">{st["tot"]:+.1f}%</b></div>
           <div><em>最好单笔</em><b class="{"up" if st["best"] >= 0 else "dn"}">{st["best"]:+.1f}%</b></div>
-          <div><em>次佳买点</em><b class="buy">{d["next_buy"]:,.2f}</b></div>
+          <div><em>最差单笔</em><b class="{"up" if st["worst"] >= 0 else "dn"}">{st["worst"]:+.1f}%</b></div>
         </div>
         <div class="tscroll"><table class="sigt">
           <thead><tr><th>买点规则</th><th>入场时间</th><th>入场价</th><th>入场关键点</th><th>止损点</th>
