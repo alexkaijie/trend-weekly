@@ -355,14 +355,17 @@ def _close(df, entry, i, price, reason, h, l, xkey=None, xkey_date=None):
 def stats(trades):
     done = [t for t in trades if not t.get("open")]
     if not done:
-        return dict(n=0, win=0, avg=0, pf=0, tot=0, best=0, worst=0, avg_win=0, avg_loss=0)
+        return dict(n=0, win=0, avg=0, pf=0, ratio=None, tot=0, best=0, worst=0, avg_win=0, avg_loss=0)
     wins = [t for t in done if t["ret_pct"] > 0]
     losses = [t for t in done if t["ret_pct"] <= 0]
     gp = sum(t["ret_pct"] for t in wins)
     gl = -sum(t["ret_pct"] for t in losses)
+    # 标准盈亏比 = 平均每笔盈利 / 平均每笔亏损（用原始值算，避免先 round 再相除的误差）
+    ratio = round((gp / len(wins)) / (gl / len(losses)), 1) if (wins and gl > 0) else None
     return dict(n=len(done), win=round(len(wins) / len(done) * 100),
                 avg=round(sum(t["ret_pct"] for t in done) / len(done), 2),
                 pf=round(gp / gl, 2) if gl else None,
+                ratio=ratio,
                 tot=round(sum(t["ret_pct"] for t in done), 1),
                 best=round(max(t["ret_pct"] for t in done), 1),
                 worst=round(min(t["ret_pct"] for t in done), 1),

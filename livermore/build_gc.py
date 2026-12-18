@@ -341,6 +341,33 @@ SCOMMENT = {
 }
 
 
+# ---- 动态盈亏比：文案里的"盈亏比 X"按当前数据实时计算，避免静态数字过时 ----
+import re as _re_ratio
+def _dyn_ratio_val(v, val):
+    if isinstance(v, str):
+        return _re_ratio.sub(r"(盈亏比\s*)\d+(?:\.\d+)?", lambda m: m.group(1) + val, v)
+    if isinstance(v, dict):
+        return {k: _dyn_ratio_val(x, val) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return type(v)(_dyn_ratio_val(x, val) for x in v)
+    return v
+def _dyn_ratio_for(sym):
+    try:
+        r = DATA[sym]["stat"]["ratio"]
+    except (KeyError, TypeError):
+        return None
+    if r is None:
+        return None
+    return f"{r:g}"
+for _k in list(TEXT):
+    _v = _dyn_ratio_for(_k)
+    if _v is not None: TEXT[_k] = _dyn_ratio_val(TEXT[_k], _v)
+for _k in list(SCOMMENT):
+    _v = _dyn_ratio_for(_k)
+    if _v is not None: SCOMMENT[_k] = _dyn_ratio_val(SCOMMENT[_k], _v)
+# ---- end ----
+
+
 
 def card(sym, name, unit):
     on = " on" if sym == ASSETS[0][0] else ""
@@ -549,7 +576,7 @@ def sig_block(sym):
         postxt = f"持多 {op['days']} 天 · {nz(op['ret_pct'])}"
     else:
         postxt = "空仓"
-    ratio = st["pf"] if st["pf"] else "—"
+    ratio = st["ratio"] if st["ratio"] is not None else "—"
     tot_cls = "up" if st["tot"] > 0 else "dn"
     if op:
         xk = _dn(d["sup"], PARAMS[sym]["band"], PTS)
